@@ -1,10 +1,10 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 4 adds skill listings
-to user profiles, registration, login, POST-only logout, the protected
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 5 adds marketplace search
+and filters to skill listings, user profiles, registration, login, POST-only logout, the protected
 dashboard, public homepage, admin routing, environment configuration and CI.
-Marketplace search, barter requests, exchanges and later features are not implemented.
+Barter requests, exchanges and later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -87,7 +87,18 @@ availability status and automatic creation/update timestamps. Categories cover
 technology, design, languages, music, academics, home/cooking, crafts, fitness
 and other skills. Proficiency ranges from beginner to expert; availability is
 available, limited or unavailable. All statuses remain visible on public pages.
-This is a basic list and CRUD flow; no search or barter requests are included.
+Explore Skills supports GET-based keyword search and combined filters:
+`/skills/?q=python&category=technology&proficiency_level=advanced&availability_status=available`.
+`q` matches a case-insensitive substring in the title or description and accepts
+up to 200 characters; leading/trailing keyword whitespace is ignored for matching.
+The three dropdowns use the existing model choices and can be combined with
+each other and the keyword. Form values remain visible after submission.
+Clear Filters returns to `/skills/` without parameters. Invalid choice values
+or invalid keywords show field errors and no results; unknown parameters are
+ignored. If a parameter is repeated, its last value is used, matching Django's
+GET form handling. Results are ordered newest first, with descending listing ID
+breaking timestamp ties. Owners are fetched in the listing query to avoid
+per-card database queries. No new model fields, tables or dependencies are needed.
 
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using
@@ -110,7 +121,8 @@ duplicates (including concurrent submissions), login, logout, CSRF protection,
 safe login redirects, navigation, dashboard permissions, profile ownership,
 validation, image uploads, the existing-user backfill migration, and skill-listing
 CRUD, field validation, timestamps, public access, owner-only edits/deletion,
-CSRF and admin ownership restrictions. Image tests
+CSRF and admin ownership restrictions, keyword search, individual and combined
+filters, invalid GET parameters, safe escaping, ordering and query efficiency. Image tests
 use temporary media directories. Authentication still uses Django's built-in
 User model, with profile information in the separate `UserProfile` model.
 
@@ -190,6 +202,7 @@ skills/
     __init__.py
     0001_initial.py
   models.py
+  test_search.py
   tests.py
   urls.py
   views.py

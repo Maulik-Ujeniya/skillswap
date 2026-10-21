@@ -1,17 +1,34 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
-from .forms import SkillListingForm
+from .forms import SkillListingForm, SkillSearchForm
 from .models import SkillListing
 
 
 @require_GET
 def skill_list(request):
-    listings = SkillListing.objects.select_related("owner")
-    return render(request, "skills/skill_list.html", {"listings": listings})
+    search_form = SkillSearchForm(request.GET)
+    valid = search_form.is_valid()
+    listings = SkillListing.objects.select_related("owner").order_by("-created_at", "-pk")
+    if valid:
+        keyword = search_form.cleaned_data["q"]
+        if keyword:
+            listings = listings.filter(Q(title__icontains=keyword) | Q(description__icontains=keyword))
+        for field in ("category", "proficiency_level", "availability_status"):
+            value = search_form.cleaned_data[field]
+            if value:
+                listings = listings.filter(**{field: value})
+    else:
+        listings = listings.none()
+    return render(request, "skills/skill_list.html", {
+        "listings": listings,
+        "search_form": search_form,
+        "filters_active": valid and any(search_form.cleaned_data.values()),
+    })
 
 
 @never_cache
