@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Delete skill — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="profile-form-card dashboard-card mx-auto listing-copy">
+    <p class="eyebrow">Manage your skills</p>
+    <h1 class="auth-title">Delete Skill</h1>
+    <p>Are you sure you want to delete <strong>{{ listing.title }}</strong>? This cannot be undone.</p>
+    <form method="post" class="d-flex flex-wrap align-items-center gap-3">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Delete skill permanently</button>
+      <a href="{{ listing.get_absolute_url }}">Cancel</a>
+    </form>
+  </div>
+</section>
+{% endblock %}

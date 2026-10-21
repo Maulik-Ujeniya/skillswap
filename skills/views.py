@@ -1,0 +1,69 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods
+
+from .forms import SkillListingForm
+from .models import SkillListing
+
+
+@require_GET
+def skill_list(request):
+    listings = SkillListing.objects.select_related("owner")
+    return render(request, "skills/skill_list.html", {"listings": listings})
+
+
+@never_cache
+@login_required
+@require_GET
+def my_skills(request):
+    listings = request.user.skill_listings.select_related("owner")
+    return render(request, "skills/my_skills.html", {"listings": listings})
+
+
+@require_GET
+def skill_detail(request, pk):
+    listing = get_object_or_404(SkillListing.objects.select_related("owner"), pk=pk)
+    return render(request, "skills/skill_detail.html", {"listing": listing})
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def skill_create(request):
+    form = SkillListingForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        listing = form.save(commit=False)
+        listing.owner = request.user
+        listing.save()
+        messages.success(request, "Your skill listing has been added.")
+        return redirect(listing)
+    return render(request, "skills/skill_form.html", {"form": form})
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def skill_edit(request, pk):
+    listing = get_object_or_404(SkillListing, pk=pk, owner=request.user)
+    form = SkillListingForm(
+        request.POST if request.method == "POST" else None, instance=listing
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Your skill listing has been updated.")
+        return redirect(listing)
+    return render(request, "skills/skill_form.html", {"form": form, "listing": listing})
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def skill_delete(request, pk):
+    listing = get_object_or_404(SkillListing, pk=pk, owner=request.user)
+    if request.method == "POST":
+        listing.delete()
+        messages.success(request, "Your skill listing has been deleted.")
+        return redirect("skills:my_skills")
+    return render(request, "skills/skill_confirm_delete.html", {"listing": listing})
