@@ -6,11 +6,39 @@
     <div><p class="eyebrow">Shared knowledge. New possibilities.</p><h1 class="auth-title">Explore skills</h1></div>
     {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'skills:add' %}">Add Skill</a>{% endif %}
   </div>
+  <form method="get" action="{% url 'skills:list' %}" class="dashboard-card mb-4" role="search" aria-label="Search skills">
+    {% if search_form.errors %}<p class="text-danger" role="alert">Please correct your search or filters.</p>{% endif %}
+    {{ search_form.non_field_errors }}
+    <div class="row g-3 align-items-end">
+      {% for field in search_form %}
+        <div class="{% if field.name == 'q' %}col-12{% else %}col-md-4{% endif %}">
+          <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div id="{{ field.auto_id }}_error" class="text-danger">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+        <button type="submit" class="btn btn-primary">Search skills</button>
+        <a href="{% url 'skills:list' %}">Clear Filters</a>
+      </div>
+    </div>
+  </form>
+  {% if not search_form.errors %}
+    <p class="text-muted" role="status">{{ listings|length }} skill{{ listings|length|pluralize }} found.</p>
+  {% endif %}
   <div class="row g-4">
     {% for listing in listings %}
       {% include 'skills/_listing_card.html' %}
     {% empty %}
-      <div class="col-12"><div class="dashboard-card"><h2 class="h4">A community starts with sharing.</h2><p class="mb-0">No skills have been listed yet. {% if user.is_authenticated %}<a href="{% url 'skills:add' %}">Share your first skill.</a>{% else %}<a href="{% url 'accounts:login' %}">Log in to share a skill.</a>{% endif %}</p></div></div>
+      <div class="col-12"><div class="dashboard-card">
+        {% if search_form.errors %}
+          <h2 class="h4">Let’s check those filters.</h2><p class="mb-0">Correct the fields above or <a href="{% url 'skills:list' %}">clear filters</a> to start again.</p>
+        {% elif filters_active %}
+          <h2 class="h4">No matching skills</h2><p class="mb-0">Try a different keyword or fewer filters, or <a href="{% url 'skills:list' %}">clear filters</a> to explore all skills.</p>
+        {% else %}
+          <h2 class="h4">A community starts with sharing.</h2><p class="mb-0">No skills have been listed yet. {% if user.is_authenticated %}<a href="{% url 'skills:add' %}">Share your first skill.</a>{% else %}<a href="{% url 'accounts:login' %}">Log in to share a skill.</a>{% endif %}</p>
+        {% endif %}
+      </div></div>
     {% endfor %}
   </div>
 </section>
