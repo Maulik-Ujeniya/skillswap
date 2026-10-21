@@ -1,9 +1,9 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 2 adds registration,
-login, POST-only logout and a protected dashboard to the public homepage,
-admin routing, environment configuration and CI. Profiles, listings,
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 3 adds user profiles
+to registration, login, POST-only logout, the protected dashboard, public
+homepage, admin routing, environment configuration and CI. Listings,
 exchanges and all later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
@@ -60,6 +60,20 @@ Successful registration redirects to login. PostgreSQL transaction advisory
 locking serializes registration validation and saving to prevent concurrent
 public signups from creating duplicate emails on Django's built-in User model.
 
+Signed-in users can view their own profile at `/profile/` and edit it at
+`/profile/edit/`. Profiles include optional bio, city/location, skills,
+interests and a picture. The server binds edits to the signed-in user; posted
+user IDs cannot select another account. A one-to-one `UserProfile` is created
+automatically for new users. Run migrations to create the profile table and
+backfill existing users without changing their accounts or passwords.
+
+Pillow is used by Django to validate picture uploads. JPEG, PNG and WebP uploads
+are limited to 2 MB and 4,096 pixels per dimension. Pictures are resized to fit
+1,024 × 1,024, re-encoded as PNG without source metadata, and saved under random
+filenames in `media/profile_pictures/`. Pictures are optional and can be cleared
+from the form. Existing image files are retained when replaced or cleared.
+`media/` is ignored by Git; `.env` and database configuration are unchanged.
+
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using
 `Copy-Item .env.example .env`; subsequent `python` commands are the same.
@@ -78,8 +92,10 @@ local/test role with `CREATEDB`, never production credentials. A PostgreSQL
 administrator can grant this with `ALTER ROLE skillswap CREATEDB;` and revoke it
 when no longer needed. Tests cover the homepage, registration validation and
 duplicates (including concurrent submissions), login, logout, CSRF protection,
-safe login redirects, navigation, and dashboard permissions. The built-in
-Django User model is used; no additional application models or migrations are needed.
+safe login redirects, navigation, dashboard permissions, profile ownership,
+validation, image uploads and the existing-user backfill migration. Image tests
+use temporary media directories. Authentication still uses Django's built-in
+User model, with profile information in the separate `UserProfile` model.
 
 `.github/workflows/django.yml` runs checks, migrations and tests on Python 3.12
 with an isolated PostgreSQL 16 service. The service uses trust authentication
@@ -104,6 +120,10 @@ outside this milestone. Run `python manage.py check --deploy` with production
 environment values before release. Bootstrap 5.3.3 CSS is loaded from jsDelivr
 with an integrity hash; page styling therefore requires access to that CDN.
 Navigation uses ordinary links and does not require Bootstrap JavaScript.
+The local development URL configuration serves uploaded media only when
+`DJANGO_DEBUG=true`. Production hosting must serve media as untrusted uploads
+from a separate origin and back up `MEDIA_ROOT`; production hosting is outside
+this milestone.
 
 ## Structure
 
@@ -125,8 +145,18 @@ accounts/
   __init__.py
   apps.py
   forms.py
+  migrations/
+    __init__.py
+    0001_initial.py
+    0002_backfill_user_profiles.py
+  models.py
+  profile_forms.py
+  profile_views.py
+  signals.py
+  test_profiles.py
   tests.py
   urls.py
+  validators.py
   views.py
 core/
   __init__.py
@@ -140,6 +170,8 @@ templates/
     auth_form.html
     dashboard.html
     login.html
+    profile_detail.html
+    profile_edit.html
     register.html
   core/home.html
 static/

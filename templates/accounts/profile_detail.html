@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Your profile — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="dashboard-card">
+    <div class="d-flex flex-wrap align-items-center gap-4 mb-4">
+      {% if profile.profile_picture %}
+        <img class="profile-avatar" src="{{ profile.profile_picture.url }}" alt="Profile picture for {{ user.username }}" width="120" height="120">
+      {% else %}
+        <div class="profile-avatar profile-avatar-placeholder" aria-hidden="true">{{ user.username|first|upper }}</div>
+      {% endif %}
+      <div class="profile-heading">
+        <p class="eyebrow mb-2">Your SkillSwap profile</p>
+        <h1 class="auth-title my-2">{{ user.username }}</h1>
+        <p class="text-muted mb-0">{{ profile.location|default:'Add your city or location.' }}</p>
+      </div>
+      <a class="btn btn-primary ms-sm-auto" href="{% url 'accounts:profile_edit' %}">Edit Profile</a>
+    </div>
+    <div class="profile-copy">
+      <h2 class="h4">About you</h2>
+      <div class="mb-4">{% if profile.bio %}{{ profile.bio|linebreaks }}{% else %}<p class="text-muted">Tell us a little about yourself.</p>{% endif %}</div>
+      <div class="row g-4">
+        <section class="col-md-6"><h2 class="h4">Skills to share</h2>{% if profile.skills %}{{ profile.skills|linebreaks }}{% else %}<p class="text-muted">Add the skills you can share or teach.</p>{% endif %}</section>
+        <section class="col-md-6"><h2 class="h4">Interests &amp; learning</h2>{% if profile.interests %}{{ profile.interests|linebreaks }}{% else %}<p class="text-muted">What would you love to learn?</p>{% endif %}</section>
+      </div>
+    </div>
+    <a href="{% url 'accounts:dashboard' %}">Back to dashboard</a>
+  </div>
+</section>
+{% endblock %}

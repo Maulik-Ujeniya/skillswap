@@ -223,6 +223,7 @@ __marimo__/
 .env.*
 !.env.example
 staticfiles/
+media/
 work/
 .DS_Store
 .idea/
