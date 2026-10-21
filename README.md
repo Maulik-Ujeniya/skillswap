@@ -1,9 +1,10 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 1 provides a public homepage,
-admin routing, environment configuration and CI. Authentication for users,
-profiles, listings, exchanges and all later features are not implemented.
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 2 adds registration,
+login, POST-only logout and a protected dashboard to the public homepage,
+admin routing, environment configuration and CI. Profiles, listings,
+exchanges and all later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -50,8 +51,14 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/ . Django serves static files with `DEBUG=true`.
 The optional `python manage.py createsuperuser` command creates a local admin;
-then visit http://127.0.0.1:8000/admin/ . No application registration/login pages
-are provided.
+then visit http://127.0.0.1:8000/admin/ . Users can register at `/register/`,
+log in with their username at `/login/`, and visit `/dashboard/` after login.
+Logout is a CSRF-protected POST action in the navigation. Registration requires
+a unique username (case-insensitive), a unique email (case-insensitive), and
+matching passwords that meet Django's configured password validation rules.
+Successful registration redirects to login. PostgreSQL transaction advisory
+locking serializes registration validation and saving to prevent concurrent
+public signups from creating duplicate emails on Django's built-in User model.
 
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using
@@ -69,8 +76,10 @@ python manage.py collectstatic --noinput
 Tests use PostgreSQL and create/drop a separate test database. Use a dedicated
 local/test role with `CREATEDB`, never production credentials. A PostgreSQL
 administrator can grant this with `ALTER ROLE skillswap CREATEDB;` and revoke it
-when no longer needed. Tests cover homepage status, template, branding and admin
-route registration. No application models or application migrations are needed.
+when no longer needed. Tests cover the homepage, registration validation and
+duplicates (including concurrent submissions), login, logout, CSRF protection,
+safe login redirects, navigation, and dashboard permissions. The built-in
+Django User model is used; no additional application models or migrations are needed.
 
 `.github/workflows/django.yml` runs checks, migrations and tests on Python 3.12
 with an isolated PostgreSQL 16 service. The service uses trust authentication
@@ -112,6 +121,13 @@ config/
   settings.py
   urls.py
   wsgi.py
+accounts/
+  __init__.py
+  apps.py
+  forms.py
+  tests.py
+  urls.py
+  views.py
 core/
   __init__.py
   apps.py
@@ -120,6 +136,11 @@ core/
   views.py
 templates/
   base.html
+  accounts/
+    auth_form.html
+    dashboard.html
+    login.html
+    register.html
   core/home.html
 static/
   css/main.css

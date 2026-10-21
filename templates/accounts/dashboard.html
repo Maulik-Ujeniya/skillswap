@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Your dashboard — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="dashboard-card">
+    <p class="eyebrow">Your SkillSwap dashboard</p>
+    <h1 class="auth-title">Hello, {{ user.username }}.</h1>
+    <p class="hero-description">You’re part of SkillSwap. This is your space to begin your journey of shared knowledge.</p>
+    <p class="mb-4">Skill listings and exchanges are coming in a future milestone.</p>
+    <a class="btn btn-primary" href="{% url 'core:home' %}">Explore how SkillSwap works</a>
+  </div>
+</section>
+{% endblock %}

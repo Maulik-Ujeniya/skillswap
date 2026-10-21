@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="container auth-section">
+  <div class="auth-card mx-auto">
+    <p class="eyebrow">Shared knowledge. New possibilities.</p>
+    <h1 class="auth-title">{% block heading %}{% endblock %}</h1>
+    <p class="text-muted">{% block introduction %}{% endblock %}</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% if form.errors %}<p class="text-danger" role="alert">Please check the details below.</p>{% endif %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div id="{{ field.auto_id }}_error" class="text-danger">{{ field.errors }}</div>{% endif %}
+          {% if field.help_text %}<div id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary w-100">{% block submit_label %}{% endblock %}</button>
+    </form>
+    <p class="mt-4 mb-0 text-center">{% block alternative %}{% endblock %}</p>
+  </div>
+</section>
+{% endblock %}
