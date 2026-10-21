@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="container hero">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-7">
+      <p class="eyebrow">A little give. A lot to gain.</p>
+      <h1>Your skills.<br>Someone’s next<br><span class="accent">possibility.</span></h1>
+      <p class="hero-description">Share what you know. Learn something new. SkillSwap is a place to exchange skills and services — without exchanging money.</p>
+      <a class="btn btn-primary btn-lg" href="#how-it-works">Discover how it works <span aria-hidden="true">↓</span></a>
+      <p class="availability">Skill exploration is coming soon.</p>
+    </div>
+    <div class="col-lg-5">
+      <div class="exchange-panel" aria-label="Illustration of a possible skill exchange">
+        <p class="eyebrow">An exchange could look like…</p>
+        <div class="skill-card"><span class="skill-symbol" aria-hidden="true">Aa</span><div><span class="small-label">YOU SHARE</span><h2>Language lessons</h2></div></div>
+        <div class="exchange-arrow" aria-hidden="true">⇅</div>
+        <div class="skill-card"><span class="skill-symbol alternate" aria-hidden="true">&lt;/&gt;</span><div><span class="small-label">YOU LEARN</span><h2>Web design</h2></div></div>
+        <p class="panel-note">Different talents. Shared growth.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="how-it-works" class="how-section">
+  <div class="container">
+    <p class="eyebrow">THE IDEA IS SIMPLE</p>
+    <h2 class="section-title">Good things happen<br>when skills are shared.</h2>
+    <p class="section-intro">Here’s how SkillSwap will bring people together as the platform grows.</p>
+    <div class="row g-4 mt-3">
+      <div class="col-md-4"><article class="step-card"><span class="step-number">01</span><h3>Share your strengths</h3><p>Let others know what you can teach or help with.</p></article></div>
+      <div class="col-md-4"><article class="step-card"><span class="step-number">02</span><h3>Find a connection</h3><p>Discover people with skills you’d love to learn.</p></article></div>
+      <div class="col-md-4"><article class="step-card"><span class="step-number">03</span><h3>Exchange and grow</h3><p>Agree on an exchange and help each other move forward.</p></article></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

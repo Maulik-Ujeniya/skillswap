@@ -1,0 +1,48 @@
+name: Django checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: skillswap_ci
+          POSTGRES_USER: skillswap_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U skillswap_ci -d skillswap_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DJANGO_DEBUG: 'true'
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+      POSTGRES_DB: skillswap_ci
+      POSTGRES_USER: skillswap_ci
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      POSTGRES_SSLMODE: disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Generate ephemeral CI environment values
+        run: |
+          python - <<'PY'
+          import os
+          import secrets
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('DJANGO_SECRET_KEY=' + secrets.token_urlsafe(64) + '\n')
+              env.write('POSTGRES_PASSWORD=' + secrets.token_urlsafe(32) + '\n')
+          PY
+      - run: python manage.py check
+      - run: python manage.py migrate --noinput
+      - run: python manage.py test

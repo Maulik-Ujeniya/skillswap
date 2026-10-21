@@ -218,3 +218,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SkillSwap local configuration and generated files
+.env.*
+!.env.example
+staticfiles/
+work/
+.DS_Store
+.idea/
+.vscode/
