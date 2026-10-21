@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Edit your profile — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="profile-form-card dashboard-card mx-auto">
+    <p class="eyebrow">A little about you</p>
+    <h1 class="auth-title">Edit your profile</h1>
+    <p class="text-muted">Share your story, strengths and interests. Every field is optional.</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.errors %}<p class="text-danger" role="alert">Please check the details below.</p>{% endif %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div id="{{ field.auto_id }}_error" class="text-danger">{{ field.errors }}</div>{% endif %}
+          {% if field.help_text %}<div id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <button type="submit" class="btn btn-primary">Save profile</button>
+        <a href="{% url 'accounts:profile' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -7,7 +7,11 @@
     <h1 class="auth-title">Hello, {{ user.username }}.</h1>
     <p class="hero-description">You’re part of SkillSwap. This is your space to begin your journey of shared knowledge.</p>
     <p class="mb-4">Skill listings and exchanges are coming in a future milestone.</p>
-    <a class="btn btn-primary" href="{% url 'core:home' %}">Explore how SkillSwap works</a>
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <a class="btn btn-primary" href="{% url 'accounts:profile' %}">View Profile</a>
+      <a href="{% url 'accounts:profile_edit' %}">Edit Profile</a>
+      <a href="{% url 'core:home' %}">Explore how SkillSwap works</a>
+    </div>
   </div>
 </section>
 {% endblock %}
