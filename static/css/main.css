@@ -44,3 +44,6 @@ a:focus-visible { outline: 3px solid #a65e12; outline-offset: 5px; }
 .profile-heading { min-width: 0; overflow-wrap: anywhere; }
 .profile-copy { overflow-wrap: anywhere; }
 .profile-form-card { max-width: 44rem; }
+.listing-copy { overflow-wrap: anywhere; }
+.form-select { border-color: var(--line); padding-block: .75rem; }
+.form-select:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem #17685c26; }

@@ -1,10 +1,10 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 3 adds user profiles
-to registration, login, POST-only logout, the protected dashboard, public
-homepage, admin routing, environment configuration and CI. Listings,
-exchanges and all later features are not implemented.
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 4 adds skill listings
+to user profiles, registration, login, POST-only logout, the protected
+dashboard, public homepage, admin routing, environment configuration and CI.
+Marketplace search, barter requests, exchanges and later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -74,6 +74,21 @@ filenames in `media/profile_pictures/`. Pictures are optional and can be cleared
 from the form. Existing image files are retained when replaced or cleared.
 `media/` is ignored by Git; `.env` and database configuration are unchanged.
 
+Anyone can view listings at `/skills/` and `/skills/<id>/`. Signed-in users can
+add a listing at `/skills/add/` and manage their own listings at `/skills/my/`.
+Only the owner can access `/skills/<id>/edit/` or `/skills/<id>/delete/`.
+The delete page is a confirmation: deletion requires a CSRF-protected POST.
+The skills admin also limits listings and bulk actions to the signed-in owner.
+Owners are assigned from the session and cannot be changed through either form.
+
+Each `SkillListing` belongs to a Django User and stores a title (3–120
+characters), category, description (10–3,000 characters), proficiency level,
+availability status and automatic creation/update timestamps. Categories cover
+technology, design, languages, music, academics, home/cooking, crafts, fitness
+and other skills. Proficiency ranges from beginner to expert; availability is
+available, limited or unavailable. All statuses remain visible on public pages.
+This is a basic list and CRUD flow; no search or barter requests are included.
+
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using
 `Copy-Item .env.example .env`; subsequent `python` commands are the same.
@@ -93,7 +108,9 @@ administrator can grant this with `ALTER ROLE skillswap CREATEDB;` and revoke it
 when no longer needed. Tests cover the homepage, registration validation and
 duplicates (including concurrent submissions), login, logout, CSRF protection,
 safe login redirects, navigation, dashboard permissions, profile ownership,
-validation, image uploads and the existing-user backfill migration. Image tests
+validation, image uploads, the existing-user backfill migration, and skill-listing
+CRUD, field validation, timestamps, public access, owner-only edits/deletion,
+CSRF and admin ownership restrictions. Image tests
 use temporary media directories. Authentication still uses Django's built-in
 User model, with profile information in the separate `UserProfile` model.
 
@@ -164,6 +181,18 @@ core/
   tests.py
   urls.py
   views.py
+skills/
+  __init__.py
+  admin.py
+  apps.py
+  forms.py
+  migrations/
+    __init__.py
+    0001_initial.py
+  models.py
+  tests.py
+  urls.py
+  views.py
 templates/
   base.html
   accounts/
@@ -174,6 +203,13 @@ templates/
     profile_edit.html
     register.html
   core/home.html
+  skills/
+    _listing_card.html
+    my_skills.html
+    skill_confirm_delete.html
+    skill_detail.html
+    skill_form.html
+    skill_list.html
 static/
   css/main.css
   js/main.js

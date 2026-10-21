@@ -1,0 +1,9 @@
+<div class="col-md-6 col-lg-4">
+  <article class="dashboard-card h-100 listing-copy">
+    <p class="eyebrow">{{ listing.get_category_display }}</p>
+    <h2 class="h4"><a href="{{ listing.get_absolute_url }}">{{ listing.title }}</a></h2>
+    <p class="text-muted mb-2">Shared by {{ listing.owner.username }}</p>
+    <p>{{ listing.description|truncatechars:160 }}</p>
+    <p class="small mb-0">{{ listing.get_proficiency_level_display }} · {{ listing.get_availability_status_display }}</p>
+  </article>
+</div>

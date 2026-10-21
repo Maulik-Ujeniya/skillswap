@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}My skills — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><p class="eyebrow">What you bring to the community</p><h1 class="auth-title">My skills</h1></div>
+    <a class="btn btn-primary" href="{% url 'skills:add' %}">Add Skill</a>
+  </div>
+  <div class="row g-4">
+    {% for listing in listings %}
+      {% include 'skills/_listing_card.html' %}
+    {% empty %}
+      <div class="col-12"><div class="dashboard-card"><h2 class="h4">Your knowledge is worth sharing.</h2><p>You haven’t added any skills yet.</p><a href="{% url 'skills:add' %}">Add your first skill</a></div></div>
+    {% endfor %}
+  </div>
+  <p class="mt-4"><a href="{% url 'accounts:dashboard' %}">Back to dashboard</a></p>
+</section>
+{% endblock %}

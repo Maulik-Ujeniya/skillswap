@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ listing.title }} — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <article class="dashboard-card listing-copy">
+    <p class="eyebrow">{{ listing.get_category_display }}</p>
+    <h1 class="auth-title">{{ listing.title }}</h1>
+    <p class="text-muted">Shared by {{ listing.owner.username }}</p>
+    <dl class="row mt-4">
+      <dt class="col-sm-3">Proficiency</dt><dd class="col-sm-9">{{ listing.get_proficiency_level_display }}</dd>
+      <dt class="col-sm-3">Availability</dt><dd class="col-sm-9">{{ listing.get_availability_status_display }}</dd>
+      <dt class="col-sm-3">Added</dt><dd class="col-sm-9">{{ listing.created_at|date:'j M Y' }}</dd>
+      <dt class="col-sm-3">Last updated</dt><dd class="col-sm-9">{{ listing.updated_at|date:'j M Y' }}</dd>
+    </dl>
+    <h2 class="h4 mt-4">About this skill</h2>
+    {{ listing.description|linebreaks }}
+    <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+      {% if user.is_authenticated and user.pk == listing.owner_id %}
+        <a class="btn btn-primary" href="{% url 'skills:edit' listing.pk %}">Edit Skill</a>
+        <a href="{% url 'skills:delete' listing.pk %}" class="text-danger">Delete Skill</a>
+        <a href="{% url 'skills:my_skills' %}">My Skills</a>
+      {% endif %}
+      <a href="{% url 'skills:list' %}">Explore Skills</a>
+    </div>
+  </article>
+</section>
+{% endblock %}
