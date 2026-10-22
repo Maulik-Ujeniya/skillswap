@@ -7,6 +7,7 @@
     <h1 class="auth-title">Hello, {{ user.username }}.</h1>
     <p class="hero-description">You’re part of SkillSwap. This is your space to begin your journey of shared knowledge.</p>
     <p class="mb-4">Share a skill, explore what others know, or send a barter request to start an exchange.</p>
+    <p><a href="{% url 'credits:wallet' %}">Your wallet: {{ user.wallet.balance }} credits</a></p>
     <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
       <a class="btn btn-primary" href="{% url 'skills:add' %}">Add Skill</a>
       <a href="{% url 'skills:my_skills' %}">My Skills</a>

@@ -13,15 +13,19 @@
     </div>
     <div class="dashboard-card mb-4">
       <h2 class="h4">Propose a session</h2>
-      <p class="text-muted">Either participant can suggest a future time. The other participant confirms or declines it.</p>
+      <p class="text-muted">Choose the skill and duration. Its owner provides the lesson; the other participant learns and pays 1 credit per hour. The other participant must agree to these terms.</p>
       <form method="post" action="{% url 'barters:sessions' barter.pk %}">
         {% csrf_token %}
-        {% if form.errors %}<p class="text-danger" role="alert">Please check the proposed time.</p>{% endif %}
+        {% if form.errors %}<p class="text-danger" role="alert">Please check the session details.</p>{% endif %}
         {{ form.non_field_errors }}
-        <label class="form-label fw-semibold" for="{{ form.scheduled_for.id_for_label }}">{{ form.scheduled_for.label }}</label>
-        {{ form.scheduled_for }}
-        {% if form.scheduled_for.errors %}<div id="{{ form.scheduled_for.auto_id }}_error" class="text-danger">{{ form.scheduled_for.errors }}</div>{% endif %}
-        <div id="{{ form.scheduled_for.auto_id }}_helptext" class="form-text">{{ form.scheduled_for.help_text }}</div>
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div id="{{ field.auto_id }}_error" class="text-danger">{{ field.errors }}</div>{% endif %}
+            <div id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text }}</div>
+          </div>
+        {% endfor %}
         <button type="submit" class="btn btn-primary mt-3">Propose session</button>
       </form>
     </div>
@@ -31,6 +35,25 @@
         <p class="eyebrow">{{ proposal.get_status_display }}</p>
         <h3 class="h4"><time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}</h3>
         <p>Proposed by {{ proposal.proposed_by.username }}.</p>
+        {% if proposal.has_credit_terms %}
+          <p><strong>{{ proposal.skill_title }}</strong> · {{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }} · {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}</p>
+          <p>Provider: {{ proposal.provider.username }} (earns). Learner: {{ proposal.learner.username }} (pays).</p>
+          <p>Scheduled end: {{ proposal.ends_at|date:'j M Y, H:i' }} {{ time_zone }}.</p>
+        {% else %}
+          <p class="text-muted">This session has no complete credit terms. It cannot transfer credits. Agree to a new proposal with a skill and duration.</p>
+        {% endif %}
+        {% if proposal.settled_at %}
+          <p class="text-success">Completed — {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} transferred.</p>
+        {% elif proposal.status == 'confirmed' and proposal.has_credit_terms %}
+          <p>Provider completion: {% if proposal.provider_completed_at %}confirmed{% else %}waiting{% endif %}. Learner completion: {% if proposal.learner_completed_at %}confirmed{% else %}waiting{% endif %}.</p>
+          {% if proposal.ends_at <= current_time %}
+            {% if user.pk == proposal.provider_id and not proposal.provider_completed_at or user.pk == proposal.learner_id and not proposal.learner_completed_at %}
+              <form method="post" action="{% url 'credits:complete' proposal.pk %}" class="mb-3">
+                {% csrf_token %}<button class="btn btn-primary" type="submit">Confirm session completed</button>
+              </form>
+            {% else %}<p>Your completion is recorded. Waiting for the other participant.</p>{% endif %}
+          {% else %}<p class="text-muted">Completion is available after the scheduled end time.</p>{% endif %}
+        {% endif %}
         <p class="small text-muted">Last updated {{ proposal.updated_at|date:'j M Y, H:i' }} {{ time_zone }}</p>
         {% if proposal.status == 'pending' %}
           {% if user.pk != proposal.proposed_by_id %}

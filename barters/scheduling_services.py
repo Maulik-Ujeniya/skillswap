@@ -12,10 +12,18 @@ def check_session_participant(barter, actor):
 
 
 @transaction.atomic
-def propose_session(*, request_id, proposer, scheduled_for):
+def propose_session(*, request_id, proposer, scheduled_for, delivered_skill, duration_hours):
     barter = BarterRequest.objects.select_for_update().get(pk=request_id)
     check_session_participant(barter, proposer)
-    proposal = BarterSession(barter_request=barter, proposed_by=proposer, scheduled_for=scheduled_for)
+    if type(duration_hours) is not int or not 1 <= duration_hours <= 8:
+        raise ValidationError("Choose a duration of 1–8 whole hours.")
+    provider_id = delivered_skill.owner_id
+    learner_id = barter.recipient_id if provider_id == barter.sender_id else barter.sender_id
+    proposal = BarterSession(
+        barter_request=barter, proposed_by=proposer, scheduled_for=scheduled_for,
+        delivered_skill=delivered_skill, skill_title=delivered_skill.title,
+        provider_id=provider_id, learner_id=learner_id, duration_hours=duration_hours,
+    )
     proposal.full_clean()
     proposal.save()
     return proposal

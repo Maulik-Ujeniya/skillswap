@@ -31,7 +31,7 @@ def time_input(value=None):
 
 class SessionFixtures(AcceptedBarterFixtures):
     def make_proposal(self, proposer=None):
-        return propose_session(request_id=self.accepted.pk, proposer=proposer or self.sender, scheduled_for=future_time())
+        return propose_session(request_id=self.accepted.pk, proposer=proposer or self.sender, scheduled_for=future_time(), delivered_skill=self.requested, duration_hours=1)
 
 
 class BarterSessionModelTests(SessionFixtures, TestCase):
@@ -56,7 +56,7 @@ class BarterSessionModelTests(SessionFixtures, TestCase):
         pending = self.make_request()
         for barter, proposer, field in [(self.accepted, self.stranger, "proposed_by"), (pending, self.sender, "barter_request")]:
             with self.subTest(field=field):
-                proposal = BarterSession(barter_request=barter, proposed_by=proposer, scheduled_for=future_time())
+                proposal = BarterSession(barter_request=barter, proposed_by=proposer, scheduled_for=future_time(), delivered_skill=self.requested, duration_hours=1)
                 with self.assertRaises(ValidationError) as caught:
                     proposal.full_clean()
                 self.assertIn(field, caught.exception.message_dict)
@@ -103,7 +103,7 @@ class BarterSessionModelTests(SessionFixtures, TestCase):
     def test_form_converts_explicitly_labelled_application_timezone(self):
         future = future_time()
         with timezone.override("Asia/Kolkata"):
-            form = SessionProposalForm(data={"scheduled_for": time_input(future)})
+            form = SessionProposalForm(data={"scheduled_for": time_input(future), "delivered_skill": self.requested.pk, "duration_hours": 1}, barter=self.accepted)
             self.assertTrue(form.is_valid(), form.errors)
             self.assertEqual(form.cleaned_data["scheduled_for"], future)
             self.assertIn("Asia/Kolkata", form.fields["scheduled_for"].label)
@@ -111,12 +111,12 @@ class BarterSessionModelTests(SessionFixtures, TestCase):
 
     def test_service_checks_participation_accepted_status_and_time(self):
         with self.assertRaises(PermissionDenied):
-            propose_session(request_id=self.accepted.pk, proposer=self.stranger, scheduled_for=future_time())
+            propose_session(request_id=self.accepted.pk, proposer=self.stranger, scheduled_for=future_time(), delivered_skill=self.requested, duration_hours=1)
         pending = self.make_request()
         with self.assertRaises(PermissionDenied):
-            propose_session(request_id=pending.pk, proposer=self.sender, scheduled_for=future_time())
+            propose_session(request_id=pending.pk, proposer=self.sender, scheduled_for=future_time(), delivered_skill=self.requested, duration_hours=1)
         with self.assertRaises(ValidationError):
-            propose_session(request_id=self.accepted.pk, proposer=self.sender, scheduled_for=timezone.now() - timedelta(minutes=1))
+            propose_session(request_id=self.accepted.pk, proposer=self.sender, scheduled_for=timezone.now() - timedelta(minutes=1), delivered_skill=self.requested, duration_hours=1)
         self.assertFalse(BarterSession.objects.exists())
 
 
@@ -134,14 +134,14 @@ class BarterSessionViewTests(SessionFixtures, TestCase):
                 self.assertTemplateUsed(response, "barters/sessions.html")
                 self.assertContains(response, "All times on this page are shown in UTC.")
                 self.assertIn("no-store", response.headers["Cache-Control"])
-                response = self.client.post(self.url, {"scheduled_for": time_input()}, follow=True)
+                response = self.client.post(self.url, {"scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1}, follow=True)
                 self.assertRedirects(response, self.url)
                 self.assertContains(response, "Session proposed.")
         self.assertEqual(set(BarterSession.objects.values_list("proposed_by_id", flat=True)), {self.sender.pk, self.recipient.pk})
 
     def test_proposer_barter_and_status_are_derived_server_side(self):
         response = self.client.post(self.url, {
-            "scheduled_for": time_input(), "proposed_by": self.stranger.pk,
+            "scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1, "proposed_by": self.stranger.pk,
             "proposed_by_id": self.stranger.pk, "barter_request": 999999,
             "status": "confirmed", "created_at": "2000-01-01",
         })
@@ -163,7 +163,7 @@ class BarterSessionViewTests(SessionFixtures, TestCase):
         proposal = self.make_proposal()
         guest = Client()
         self.assertRedirects(guest.get(self.url), reverse("accounts:login") + "?next=" + self.url)
-        self.assertEqual(guest.post(self.url, {"scheduled_for": time_input()}).status_code, 302)
+        self.assertEqual(guest.post(self.url, {"scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1}).status_code, 302)
         self.assertEqual(guest.post(reverse("barters:session_confirm", args=[proposal.pk])).status_code, 302)
         proposal.refresh_from_db()
         self.assertEqual(proposal.status, "pending")
@@ -174,7 +174,7 @@ class BarterSessionViewTests(SessionFixtures, TestCase):
         self.stranger.save()
         self.client.force_login(self.stranger)
         self.assertEqual(self.client.get(self.url).status_code, 404)
-        self.assertEqual(self.client.post(self.url, {"scheduled_for": time_input(), "proposed_by": self.sender.pk}).status_code, 404)
+        self.assertEqual(self.client.post(self.url, {"scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1, "proposed_by": self.sender.pk}).status_code, 404)
         for route in ["barters:session_confirm", "barters:session_decline"]:
             self.assertEqual(self.client.post(reverse(route, args=[proposal.pk])).status_code, 404)
         proposal.refresh_from_db()
@@ -192,7 +192,7 @@ class BarterSessionViewTests(SessionFixtures, TestCase):
             url = reverse("barters:sessions", args=[barter.pk])
             with self.subTest(status=status):
                 self.assertEqual(self.client.get(url).status_code, 403)
-                self.assertEqual(self.client.post(url, {"scheduled_for": time_input()}).status_code, 403)
+                self.assertEqual(self.client.post(url, {"scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1}).status_code, 403)
                 self.assertEqual(self.client.post(reverse("barters:session_confirm", args=[proposal.pk])).status_code, 403)
                 proposal.refresh_from_db()
                 self.assertEqual(proposal.status, "pending")
@@ -261,9 +261,9 @@ class BarterSessionViewTests(SessionFixtures, TestCase):
     def test_csrf_protects_creation_and_both_response_actions(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.sender)
-        self.assertEqual(client.post(self.url, {"scheduled_for": time_input()}).status_code, 403)
+        self.assertEqual(client.post(self.url, {"scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1}).status_code, 403)
         client.get(self.url)
-        self.assertRedirects(client.post(self.url, {"scheduled_for": time_input(), "csrfmiddlewaretoken": client.cookies["csrftoken"].value}), self.url)
+        self.assertRedirects(client.post(self.url, {"scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1, "csrfmiddlewaretoken": client.cookies["csrftoken"].value}), self.url)
         for route, expected in [("barters:session_confirm", "confirmed"), ("barters:session_decline", "declined")]:
             proposal = self.make_proposal()
             other = Client(enforce_csrf_checks=True)
@@ -296,7 +296,7 @@ class BarterSessionViewTests(SessionFixtures, TestCase):
         first = self.make_proposal()
         other = self.make_request()
         transition_barter_request(request_id=other.pk, actor=self.recipient, status="accepted")
-        propose_session(request_id=other.pk, proposer=self.sender, scheduled_for=future_time(5))
+        propose_session(request_id=other.pk, proposer=self.sender, scheduled_for=future_time(5), delivered_skill=self.requested, duration_hours=1)
         response = self.client.get(self.url, {"barter_request": other.pk})
         self.assertEqual(list(response.context["session_proposals"]), [first])
 
@@ -310,7 +310,7 @@ class BarterSessionViewTests(SessionFixtures, TestCase):
         self.assertNotContains(self.client.get(reverse("barters:my_requests")), 'href="' + reverse("barters:sessions", args=[pending.pk]) + '"')
 
     def test_refresh_does_not_duplicate_a_proposal(self):
-        response = self.client.post(self.url, {"scheduled_for": time_input()})
+        response = self.client.post(self.url, {"scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1})
         self.assertEqual(response.status_code, 302)
         self.client.get(response.url)
         self.client.get(response.url)
@@ -341,7 +341,7 @@ class ConcurrentSchedulingTests(TransactionTestCase):
         skill = make_skill(recipient)
         barter = BarterRequest.objects.create(sender=sender, recipient=recipient, requested_skill=skill, message="Scheduling concurrency")
         transition_barter_request(request_id=barter.pk, actor=recipient, status="accepted")
-        proposal = propose_session(request_id=barter.pk, proposer=sender, scheduled_for=future_time())
+        proposal = propose_session(request_id=barter.pk, proposer=sender, scheduled_for=future_time(), delivered_skill=skill, duration_hours=1)
         barrier = Barrier(2)
 
         def respond(status):
