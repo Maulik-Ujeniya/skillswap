@@ -6,6 +6,7 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("skills/", include("skills.urls")),
+    path("barters/", include("barters.urls")),
     path("", include("accounts.urls")),
     path("", include("core.urls")),
 ]

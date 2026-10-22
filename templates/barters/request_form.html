@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Request a skill — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="profile-form-card dashboard-card mx-auto listing-copy">
+    <p class="eyebrow">An exchange starts with a conversation</p>
+    <h1 class="auth-title">Request this skill</h1>
+    <p>Request <a href="{{ listing.get_absolute_url }}">{{ listing.title }}</a> from <strong>{{ listing.owner.username }}</strong>.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.errors %}<p class="text-danger" role="alert">Please check the details below.</p>{% endif %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div id="{{ field.auto_id }}_error" class="text-danger">{{ field.errors }}</div>{% endif %}
+          {% if field.help_text %}<div id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <button class="btn btn-primary" type="submit">Send request</button>
+        <a href="{{ listing.get_absolute_url }}">Back to skill</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
