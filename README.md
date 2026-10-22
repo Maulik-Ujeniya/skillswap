@@ -1,11 +1,11 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 7 adds private barter chat
-to barter request management, marketplace search, filters, skill listings, user profiles,
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 8 adds session scheduling
+to private barter chat, barter requests, marketplace search, filters, skill listings and user profiles,
 registration, login, POST-only logout, the protected
 dashboard, public homepage, admin routing, environment configuration and CI.
-Scheduling, time credits, reviews, notifications and later features are not implemented.
+Time credits, reviews, notifications and later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -144,6 +144,33 @@ WebSocket, polling, AJAX, message editing, attachment or extra dependency.
 Deleting a barter request removes its dependent messages. Chat migration adds
 only the message table and does not change existing request or account data.
 
+## Session scheduling
+
+Accepted barter cards and their chat pages link to `/barters/<id>/sessions/`.
+Both participants can view the proposals and suggest a future date and time.
+The page labels its timezone explicitly (UTC with the current project settings);
+the browser date/time field is interpreted in that displayed Django timezone.
+Times are stored as timezone-aware PostgreSQL timestamps. No account timezone
+settings or additional libraries are introduced.
+
+`BarterSession` links each proposal to its barter and proposer, with the proposed
+time, Pending/Confirmed/Declined status, and creation/update timestamps. Only
+the other participant may Confirm or Decline a Pending proposal, using a
+CSRF-protected POST to `/barters/sessions/<proposal-id>/confirm/` or `decline/`.
+The server rechecks participant membership, accepted barter status, response
+permissions and current proposal status. Concurrent responses are serialized
+with a row lock so only one can succeed. Answered proposals cannot be changed;
+submitted times are immutable, and either participant can propose a new time.
+
+Past proposals and confirmations are rejected. An expired Pending proposal may
+still be declined; past Confirmed/Declined records remain visible as history.
+Unrelated users receive HTTP 404, including staff/superusers; participants of
+non-accepted barters receive HTTP 403. Stale or repeated responses return HTTP
+409 without changing the proposal. This milestone does not add rescheduling,
+cancellation, durations, calendar integrations or booking-conflict detection.
+Deleting a barter removes its dependent session proposals. The scheduling
+migration adds only the proposal table and preserves all existing data.
+
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using
 `Copy-Item .env.example .env`; subsequent `python` commands are the same.
@@ -172,7 +199,10 @@ duplicate Pending requests, participant roles, terminal states, POST/CSRF,
 read-only admin access and concurrent submissions/actions.
 Chat tests cover accepted-only access, participant permissions, message limits,
 CSRF, safe rendering, chronological ordering, conversation isolation, refresh
-behavior and simultaneous sends. Image tests
+behavior and simultaneous sends. Scheduling tests cover future-time validation,
+timezone interpretation, proposal creation, participant permissions, confirm/
+decline workflows, expired and answered proposals, POST/CSRF, data preservation
+and concurrent responses. Image tests
 use temporary media directories. Authentication still uses Django's built-in
 User model, with profile information in the separate `UserProfile` model.
 
@@ -265,9 +295,14 @@ barters/
     __init__.py
     0001_initial.py
     0002_bartermessage.py
+    0003_bartersession.py
   models.py
   services.py
   chat_views.py
+  scheduling_forms.py
+  scheduling_services.py
+  scheduling_views.py
+  test_scheduling.py
   test_chat.py
   tests.py
   urls.py
@@ -295,6 +330,8 @@ templates/
     chat.html
     my_requests.html
     request_form.html
+    session_error.html
+    sessions.html
 static/
   css/main.css
   js/main.js

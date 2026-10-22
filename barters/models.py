@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxLengthValidator
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from skills.models import SkillListing
 
@@ -106,5 +107,71 @@ class BarterMessage(models.Model):
                     errors["sender"] = "Only barter participants can send messages."
                 if barter["status"] != BarterRequest.Status.ACCEPTED:
                     errors["barter_request"] = "Chat is available only for accepted barter requests."
+        if errors:
+            raise ValidationError(errors)
+
+
+class BarterSession(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        CONFIRMED = "confirmed", "Confirmed"
+        DECLINED = "declined", "Declined"
+
+    barter_request = models.ForeignKey(
+        BarterRequest, on_delete=models.CASCADE, related_name="session_proposals"
+    )
+    proposed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="proposed_barter_sessions"
+    )
+    scheduled_for = models.DateTimeField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "confirmed", "declined"]),
+                name="barter_session_valid_status",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Session proposal #{self.pk}: {self.get_status_display()}"
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        previous = None
+        if self.pk and not self._state.adding:
+            previous = type(self).objects.filter(pk=self.pk).values(
+                "barter_request_id", "proposed_by_id", "scheduled_for", "status"
+            ).first()
+        if self.barter_request_id:
+            barter = BarterRequest.objects.filter(pk=self.barter_request_id).values(
+                "sender_id", "recipient_id", "status"
+            ).first()
+            if barter:
+                if self.proposed_by_id not in {barter["sender_id"], barter["recipient_id"]}:
+                    errors["proposed_by"] = "Only barter participants can propose sessions."
+                if barter["status"] != BarterRequest.Status.ACCEPTED:
+                    errors["barter_request"] = "Sessions are available only for accepted barter requests."
+        if previous:
+            for field in ["barter_request_id", "proposed_by_id", "scheduled_for"]:
+                if getattr(self, field) != previous[field]:
+                    errors[field.removesuffix("_id")] = "Submitted proposals cannot be edited. Propose a new time instead."
+            if previous["status"] != self.Status.PENDING and self.status != previous["status"]:
+                errors["status"] = "This session proposal has already been answered."
+        elif self.status != self.Status.PENDING:
+            errors["status"] = "New session proposals must be pending."
+        # Historical sessions remain valid; only new proposals and confirmations
+        # require a future time. An expired pending proposal may still be declined.
+        if self.scheduled_for:
+            if timezone.is_naive(self.scheduled_for):
+                errors["scheduled_for"] = "Provide a timezone-aware session date and time."
+            elif not previous or (self.status == self.Status.CONFIRMED and previous["status"] != self.Status.CONFIRMED):
+                if self.scheduled_for <= timezone.now():
+                    errors["scheduled_for"] = "Choose a future session date and time."
         if errors:
             raise ValidationError(errors)
