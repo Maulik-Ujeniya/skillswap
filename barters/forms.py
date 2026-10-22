@@ -19,3 +19,11 @@ class BarterRequestForm(forms.Form):
         self.fields["offered_skill"].queryset = SkillListing.objects.filter(owner=sender)
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+
+
+class BarterMessageForm(forms.Form):
+    content = forms.CharField(
+        label="Message", max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 4, "class": "form-control"}),
+        help_text="Write up to 2,000 characters. Refresh the page to see new messages.",
+    )

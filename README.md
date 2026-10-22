@@ -1,11 +1,11 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 6 adds barter request
-management to marketplace search, filters, skill listings, user profiles,
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 7 adds private barter chat
+to barter request management, marketplace search, filters, skill listings, user profiles,
 registration, login, POST-only logout, the protected
 dashboard, public homepage, admin routing, environment configuration and CI.
-Chat, scheduling, time credits, reviews, notifications and later features are not implemented.
+Scheduling, time credits, reviews, notifications and later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -127,6 +127,23 @@ the optional offer; deleting a requested listing or participant removes its
 dependent requests through Django's normal cascade behavior. Existing user,
 profile and skill rows are not changed by the barter migration.
 
+## Accepted barter chat
+
+Accepted request cards include a **Chat** link to `/barters/<id>/chat/`.
+Only that request's sender and recipient can view or send messages. Unrelated
+users receive HTTP 404; participants receive HTTP 403 for Pending, Rejected or
+Cancelled requests. Staff/superuser status does not bypass participation checks.
+
+Messages are stored in PostgreSQL as `BarterMessage` rows linked to the request
+and the authenticated sender, with a creation timestamp. The form and model
+validate nonempty content and a 2,000-character maximum. Messages are shown
+oldest first, with sender usernames and timestamps; message ID breaks timestamp
+ties. Message content is escaped when rendered. Send uses a CSRF-protected POST
+and redirects back to the chat; refresh normally to see replies. There is no
+WebSocket, polling, AJAX, message editing, attachment or extra dependency.
+Deleting a barter request removes its dependent messages. Chat migration adds
+only the message table and does not change existing request or account data.
+
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using
 `Copy-Item .env.example .env`; subsequent `python` commands are the same.
@@ -152,7 +169,10 @@ CSRF and admin ownership restrictions, keyword search, individual and combined
 filters, invalid GET parameters, safe escaping, ordering and query efficiency.
 Barter tests cover creation, optional offers, self-requests, ownership, privacy,
 duplicate Pending requests, participant roles, terminal states, POST/CSRF,
-read-only admin access and concurrent submissions/actions. Image tests
+read-only admin access and concurrent submissions/actions.
+Chat tests cover accepted-only access, participant permissions, message limits,
+CSRF, safe rendering, chronological ordering, conversation isolation, refresh
+behavior and simultaneous sends. Image tests
 use temporary media directories. Authentication still uses Django's built-in
 User model, with profile information in the separate `UserProfile` model.
 
@@ -244,8 +264,11 @@ barters/
   migrations/
     __init__.py
     0001_initial.py
+    0002_bartermessage.py
   models.py
   services.py
+  chat_views.py
+  test_chat.py
   tests.py
   urls.py
   views.py
@@ -269,6 +292,7 @@ templates/
   barters/
     _request_card.html
     action_error.html
+    chat.html
     my_requests.html
     request_form.html
 static/

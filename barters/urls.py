@@ -1,11 +1,12 @@
 from django.urls import path
 
-from . import views
+from . import chat_views, views
 
 app_name = "barters"
 urlpatterns = [
     path("", views.my_requests, name="my_requests"),
     path("request/<int:skill_id>/", views.request_create, name="create"),
+    path("<int:pk>/chat/", chat_views.chat, name="chat"),
     path("<int:pk>/accept/", views.request_action, {"action": "accept"}, name="accept"),
     path("<int:pk>/reject/", views.request_action, {"action": "reject"}, name="reject"),
     path("<int:pk>/cancel/", views.request_action, {"action": "cancel"}, name="cancel"),
