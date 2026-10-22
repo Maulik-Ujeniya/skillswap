@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Session scheduling — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="profile-form-card mx-auto">
+    <p class="eyebrow">Your accepted barter</p>
+    <h1 class="auth-title">Session scheduling</h1>
+    <p class="listing-copy">Plan a session for <a href="{{ barter.requested_skill.get_absolute_url }}">{{ barter.requested_skill.title }}</a> with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
+    <p class="text-muted">All times on this page are shown in {{ time_zone }}.</p>
+    <div class="d-flex flex-wrap gap-3 mb-4">
+      <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>
+      <a href="{% url 'barters:chat' barter.pk %}">Chat</a>
+    </div>
+    <div class="dashboard-card mb-4">
+      <h2 class="h4">Propose a session</h2>
+      <p class="text-muted">Either participant can suggest a future time. The other participant confirms or declines it.</p>
+      <form method="post" action="{% url 'barters:sessions' barter.pk %}">
+        {% csrf_token %}
+        {% if form.errors %}<p class="text-danger" role="alert">Please check the proposed time.</p>{% endif %}
+        {{ form.non_field_errors }}
+        <label class="form-label fw-semibold" for="{{ form.scheduled_for.id_for_label }}">{{ form.scheduled_for.label }}</label>
+        {{ form.scheduled_for }}
+        {% if form.scheduled_for.errors %}<div id="{{ form.scheduled_for.auto_id }}_error" class="text-danger">{{ form.scheduled_for.errors }}</div>{% endif %}
+        <div id="{{ form.scheduled_for.auto_id }}_helptext" class="form-text">{{ form.scheduled_for.help_text }}</div>
+        <button type="submit" class="btn btn-primary mt-3">Propose session</button>
+      </form>
+    </div>
+    <h2 class="h3 mb-3">Session proposals</h2>
+    {% for proposal in session_proposals %}
+      <article class="dashboard-card listing-copy mb-3">
+        <p class="eyebrow">{{ proposal.get_status_display }}</p>
+        <h3 class="h4"><time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}</h3>
+        <p>Proposed by {{ proposal.proposed_by.username }}.</p>
+        <p class="small text-muted">Last updated {{ proposal.updated_at|date:'j M Y, H:i' }} {{ time_zone }}</p>
+        {% if proposal.status == 'pending' %}
+          {% if user.pk != proposal.proposed_by_id %}
+            {% if proposal.scheduled_for <= current_time %}<p class="text-muted">This proposed time has passed. You can decline it and suggest a new time.</p>{% endif %}
+            <div class="d-flex flex-wrap gap-3">
+              {% if proposal.scheduled_for > current_time %}
+                <form method="post" action="{% url 'barters:session_confirm' proposal.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Confirm</button></form>
+              {% endif %}
+              <form method="post" action="{% url 'barters:session_decline' proposal.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger">Decline</button></form>
+            </div>
+          {% else %}
+            <p class="text-muted mb-0">Waiting for the other participant to respond.</p>
+          {% endif %}
+        {% endif %}
+      </article>
+    {% empty %}
+      <p class="dashboard-card text-muted">No session proposals yet. Suggest a time above.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

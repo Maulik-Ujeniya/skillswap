@@ -18,6 +18,7 @@
     {% endif %}
     {% if barter.status == 'accepted' %}
       <a class="btn btn-primary" href="{% url 'barters:chat' barter.pk %}">Chat</a>
+      <a class="ms-3" href="{% url 'barters:sessions' barter.pk %}">Schedule session</a>
     {% endif %}
   </article>
 </div>
