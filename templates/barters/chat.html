@@ -8,7 +8,7 @@
     <p class="listing-copy">Discuss <a href="{{ barter.requested_skill.get_absolute_url }}">{{ barter.requested_skill.title }}</a> with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
     <div class="d-flex flex-wrap gap-3 mb-4">
       <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>
-      <a href="{% url 'barters:sessions' barter.pk %}">Schedule session</a>
+      <a href="{% url 'barters:sessions' barter.pk %}">Sessions &amp; completion</a>
       <a href="{% url 'barters:chat' barter.pk %}">Refresh conversation</a>
     </div>
     <ol class="list-unstyled" aria-label="Conversation, oldest message first">

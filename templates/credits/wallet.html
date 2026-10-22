@@ -7,8 +7,8 @@
     <h1 class="auth-title">Your wallet</h1>
     <p class="h3">{{ wallet.balance }} credit{{ wallet.balance|pluralize }}</p>
     <p>One completed hour earns the provider 1 credit, paid by the learner. Both participants must confirm completion. Every account receives 5 welcome credits once.</p>
-    <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>
-    <h2 class="h4 mt-4">Transaction history</h2>
+    <p>To complete a session, open <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>, choose <strong>Sessions &amp; completion</strong> on the accepted barter, then find your session. Each participant confirms completion there after its scheduled end time.</p>
+    <h2 id="transaction-history" class="h4 mt-4">Transaction history</h2>
     <div class="table-responsive">
       <table class="table">
         <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Credits</th></tr></thead>
