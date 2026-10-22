@@ -1,10 +1,11 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 5 adds marketplace search
-and filters to skill listings, user profiles, registration, login, POST-only logout, the protected
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 6 adds barter request
+management to marketplace search, filters, skill listings, user profiles,
+registration, login, POST-only logout, the protected
 dashboard, public homepage, admin routing, environment configuration and CI.
-Barter requests, exchanges and later features are not implemented.
+Chat, scheduling, time credits, reviews, notifications and later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -100,6 +101,32 @@ GET form handling. Results are ordered newest first, with descending listing ID
 breaking timestamp ties. Owners are fetched in the listing query to avoid
 per-card database queries. No new model fields, tables or dependencies are needed.
 
+## Barter requests
+
+Signed-in users can request another user's skill using **Request this skill**
+on its detail page or `/barters/request/<skill-id>/`. A message is required
+(up to 500 characters); offering one of the sender's own skill listings is
+optional. Sender, recipient, requested skill and initial Pending status are
+derived server-side. Self-requests and offers owned by another user are rejected.
+There can be only one Pending request per sender and requested skill, enforced
+by a PostgreSQL conditional unique constraint as well as form/service validation.
+
+`/barters/` shows the signed-in user's Incoming and Outgoing requests. Recipients
+can Accept or Reject Pending requests; senders can Cancel their own Pending
+requests. Actions use CSRF-protected POST endpoints at `/barters/<id>/accept/`,
+`/barters/<id>/reject/` and `/barters/<id>/cancel/`. Accepted, Rejected and Cancelled
+requests are final; repeated actions return HTTP 409 without changing status or
+timestamps. Row locks serialize competing decisions. A new request may be sent
+after an earlier request reaches a final status.
+
+Requests store both participants, requested and optional offered skills, message,
+status and creation/update timestamps. They are visible only to participants.
+The admin provides read-only, participant-scoped inspection; creation and actions
+use the same normal pages as other users. Deleting an offered listing clears
+the optional offer; deleting a requested listing or participant removes its
+dependent requests through Django's normal cascade behavior. Existing user,
+profile and skill rows are not changed by the barter migration.
+
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using
 `Copy-Item .env.example .env`; subsequent `python` commands are the same.
@@ -122,7 +149,10 @@ safe login redirects, navigation, dashboard permissions, profile ownership,
 validation, image uploads, the existing-user backfill migration, and skill-listing
 CRUD, field validation, timestamps, public access, owner-only edits/deletion,
 CSRF and admin ownership restrictions, keyword search, individual and combined
-filters, invalid GET parameters, safe escaping, ordering and query efficiency. Image tests
+filters, invalid GET parameters, safe escaping, ordering and query efficiency.
+Barter tests cover creation, optional offers, self-requests, ownership, privacy,
+duplicate Pending requests, participant roles, terminal states, POST/CSRF,
+read-only admin access and concurrent submissions/actions. Image tests
 use temporary media directories. Authentication still uses Django's built-in
 User model, with profile information in the separate `UserProfile` model.
 
@@ -206,6 +236,19 @@ skills/
   tests.py
   urls.py
   views.py
+barters/
+  __init__.py
+  admin.py
+  apps.py
+  forms.py
+  migrations/
+    __init__.py
+    0001_initial.py
+  models.py
+  services.py
+  tests.py
+  urls.py
+  views.py
 templates/
   base.html
   accounts/
@@ -223,6 +266,11 @@ templates/
     skill_detail.html
     skill_form.html
     skill_list.html
+  barters/
+    _request_card.html
+    action_error.html
+    my_requests.html
+    request_form.html
 static/
   css/main.css
   js/main.js

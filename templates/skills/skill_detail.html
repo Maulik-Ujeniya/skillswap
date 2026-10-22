@@ -20,6 +20,11 @@
         <a href="{% url 'skills:delete' listing.pk %}" class="text-danger">Delete Skill</a>
         <a href="{% url 'skills:my_skills' %}">My Skills</a>
       {% endif %}
+      {% if user.is_authenticated and user.pk != listing.owner_id %}
+        <a class="btn btn-primary" href="{% url 'barters:create' listing.pk %}">Request this skill</a>
+      {% elif not user.is_authenticated %}
+        <a href="{% url 'accounts:login' %}?next={% url 'barters:create' listing.pk %}">Log in to request this skill</a>
+      {% endif %}
       <a href="{% url 'skills:list' %}">Explore Skills</a>
     </div>
   </article>

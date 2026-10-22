@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}My barter requests — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <p class="eyebrow">Shared skills. Shared possibilities.</p>
+  <h1 class="auth-title">My Barter Requests</h1>
+  <p class="text-muted mb-4">Manage the requests you receive and the ones you send.</p>
+  <h2 class="h3 mb-3">Incoming</h2>
+  <div class="row g-4 mb-5">
+    {% for barter in incoming_requests %}
+      {% include 'barters/_request_card.html' with incoming=True %}
+    {% empty %}
+      <div class="col-12"><p class="dashboard-card text-muted mb-0">No incoming requests yet.</p></div>
+    {% endfor %}
+  </div>
+  <h2 class="h3 mb-3">Outgoing</h2>
+  <div class="row g-4 mb-4">
+    {% for barter in outgoing_requests %}
+      {% include 'barters/_request_card.html' with incoming=False %}
+    {% empty %}
+      <div class="col-12"><p class="dashboard-card text-muted mb-0">No outgoing requests yet. <a href="{% url 'skills:list' %}">Explore skills to request.</a></p></div>
+    {% endfor %}
+  </div>
+  <a href="{% url 'accounts:dashboard' %}">Back to dashboard</a>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Request already updated — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="profile-form-card dashboard-card mx-auto">
+    <p class="eyebrow">Request status</p>
+    <h1 class="auth-title">This request has changed</h1>
+    {% for error in errors %}<p role="alert">{{ error }}</p>{% endfor %}
+    <a href="{% url 'barters:my_requests' %}">Back to My Barter Requests</a>
+  </div>
+</section>
+{% endblock %}
