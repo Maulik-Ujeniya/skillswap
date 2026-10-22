@@ -24,20 +24,20 @@ def sessions(request, pk):
     )
     if barter.status != BarterRequest.Status.ACCEPTED:
         raise PermissionDenied("Sessions are available only for accepted barter requests.")
-    form = SessionProposalForm(request.POST if request.method == "POST" else None)
+    form = SessionProposalForm(request.POST if request.method == "POST" else None, barter=barter)
     if request.method == "POST" and form.is_valid():
         try:
-            propose_session(request_id=barter.pk, proposer=request.user, scheduled_for=form.cleaned_data["scheduled_for"])
+            propose_session(request_id=barter.pk, proposer=request.user, **form.cleaned_data)
         except BarterRequest.DoesNotExist as error:
             raise Http404("Barter request not found.") from error
         except ValidationError as error:
-            form.add_error("scheduled_for", error.messages)
+            form.add_error(None, error.messages)
         else:
             messages.success(request, "Session proposed. The other participant can confirm or decline it.")
             return redirect("barters:sessions", pk=barter.pk)
     return render(request, "barters/sessions.html", {
         "barter": barter, "form": form,
-        "session_proposals": barter.session_proposals.select_related("proposed_by"),
+        "session_proposals": barter.session_proposals.select_related("proposed_by", "provider", "learner"),
         "current_time": timezone.now(), "time_zone": timezone.get_current_timezone_name(),
     })
 

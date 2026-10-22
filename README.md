@@ -1,11 +1,11 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 8 adds session scheduling
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 9 adds time-credit wallets and session completion
 to private barter chat, barter requests, marketplace search, filters, skill listings and user profiles,
 registration, login, POST-only logout, the protected
 dashboard, public homepage, admin routing, environment configuration and CI.
-Time credits, reviews, notifications and later features are not implemented.
+Reviews, notifications and later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -167,9 +167,47 @@ still be declined; past Confirmed/Declined records remain visible as history.
 Unrelated users receive HTTP 404, including staff/superusers; participants of
 non-accepted barters receive HTTP 403. Stale or repeated responses return HTTP
 409 without changing the proposal. This milestone does not add rescheduling,
-cancellation, durations, calendar integrations or booking-conflict detection.
+cancellation, calendar integrations or booking-conflict detection.
 Deleting a barter removes its dependent session proposals. The scheduling
 migration adds only the proposal table and preserves all existing data.
+
+### Time credits and session completion (Milestone 9)
+
+New proposals must choose either the requested or offered skill and a whole-hour
+duration from 1 to 8. The chosen skill's owner is the provider; the other barter
+participant is the learner. The server validates ownership and derives these
+roles, regardless of who proposed the session. Skill, roles, duration and start
+time cannot be edited after submission. The other participant must confirm the
+proposal to agree to these terms before completion is available.
+
+Each user has a wallet at `/wallet/`, showing their balance and paginated
+transaction history. New registrations receive 5 welcome credits once, recorded
+in the ledger. The idempotent `credits.0002_welcome_credits` data migration gives
+existing users the same grant without changing their account data.
+
+After the scheduled end time, each participant confirms completion with a
+CSRF-protected POST to `/wallet/sessions/<session-id>/complete/`. Only after both
+confirm does one credit per hour move from the learner to the provider, with
+separate debit/credit history entries. Completion and ledger writes occur in a
+single PostgreSQL transaction. Session locks, consistently ordered wallet locks,
+unique ledger constraints and a nonnegative balance constraint prevent repeated
+payments and concurrent overspending. There are no payment or top-up features.
+
+Credits are checked at settlement, not reserved at scheduling time. If funds are
+insufficient, the last confirmation and entire transfer roll back. That participant
+can retry after the learner earns enough credits through another completed session.
+The first participant's confirmation remains recorded. Already settled sessions
+and repeated confirmations are rejected without changing any balances.
+
+Existing session rows keep their original fields and status. Their new credit
+terms remain empty because no skill or duration was agreed previously. They are
+visible but cannot transfer credits; participants must agree to a new proposal.
+Deleting a barter/skill follows existing deletion behavior. Ledger amounts and
+descriptions survive deleted sessions, with the optional session link cleared.
+If an offered skill is deleted before completion, its session cannot settle.
+Wallets and their history are private to their owner, and no balance-editing
+route or writable credit admin is provided. Database migrations are additive;
+rolling back a welcome grant does not withdraw credits that may have been spent.
 
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Your wallet — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="dashboard-card">
+    <p class="eyebrow">Your time credits</p>
+    <h1 class="auth-title">Your wallet</h1>
+    <p class="h3">{{ wallet.balance }} credit{{ wallet.balance|pluralize }}</p>
+    <p>One completed hour earns the provider 1 credit, paid by the learner. Both participants must confirm completion. Every account receives 5 welcome credits once.</p>
+    <p>To complete a session, open <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>, choose <strong>Sessions &amp; completion</strong> on the accepted barter, then find your session. Each participant confirms completion there after its scheduled end time.</p>
+    <h2 id="transaction-history" class="h4 mt-4">Transaction history</h2>
+    <div class="table-responsive">
+      <table class="table">
+        <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Credits</th></tr></thead>
+        <tbody>{% for entry in page_obj %}
+          <tr><td>{{ entry.created_at|date:'j M Y, H:i T' }}</td><td>{{ entry.get_kind_display }}</td><td>{{ entry.description }}</td><td>{% if entry.amount > 0 %}+{% endif %}{{ entry.amount }}</td></tr>
+        {% empty %}<tr><td colspan="4">No transactions yet.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+      <nav aria-label="Transaction history pages" class="d-flex gap-3">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

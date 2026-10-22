@@ -1,12 +1,15 @@
 {% extends 'base.html' %}
-{% block title %}Session proposal unavailable — SkillSwap{% endblock %}
+{% block title %}Session action unavailable — SkillSwap{% endblock %}
 {% block content %}
 <section class="container auth-section">
   <div class="profile-form-card dashboard-card mx-auto">
     <p class="eyebrow">Session status</p>
-    <h1 class="auth-title">Unable to update this proposal</h1>
+    <h1 class="auth-title">Unable to update this session</h1>
     {% for error in errors %}<p role="alert">{{ error }}</p>{% endfor %}
-    <a href="{% url 'barters:sessions' barter_id %}">Back to session scheduling</a>
+    <div class="d-flex flex-wrap gap-3">
+      <a href="{% url 'barters:sessions' barter_id %}#session-list">Back to Sessions &amp; completion</a>
+      <a href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a>
+    </div>
   </div>
 </section>
 {% endblock %}

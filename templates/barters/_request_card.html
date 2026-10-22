@@ -17,8 +17,13 @@
       </div>
     {% endif %}
     {% if barter.status == 'accepted' %}
-      <a class="btn btn-primary" href="{% url 'barters:chat' barter.pk %}">Chat</a>
-      <a class="ms-3" href="{% url 'barters:sessions' barter.pk %}">Schedule session</a>
+      <p>Next: open Sessions to agree on a lesson, confirm completion and track the credit transfer.</p>
+      <div class="d-flex flex-wrap gap-3 align-items-center">
+        <a class="btn btn-primary" href="{% url 'barters:sessions' barter.pk %}">Sessions &amp; completion</a>
+        <a href="{% url 'barters:chat' barter.pk %}">Chat</a>
+      </div>
+    {% else %}
+      <p class="text-muted mt-3 mb-0">Sessions become available after a barter request is accepted.</p>
     {% endif %}
   </article>
 </div>

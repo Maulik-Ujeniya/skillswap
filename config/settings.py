@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "accounts.apps.AccountsConfig",
     "skills.apps.SkillsConfig",
     "barters.apps.BartersConfig",
+    "credits.apps.CreditsConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
