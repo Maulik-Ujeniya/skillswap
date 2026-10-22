@@ -74,3 +74,37 @@ class BarterRequest(models.Model):
                 errors["status"] = "A completed request cannot change status."
         if errors:
             raise ValidationError(errors)
+
+
+class BarterMessage(models.Model):
+    barter_request = models.ForeignKey(
+        BarterRequest, on_delete=models.CASCADE, related_name="chat_messages"
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="barter_messages"
+    )
+    content = models.TextField(max_length=2000, validators=[MaxLengthValidator(2000)])
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"Message #{self.pk} on barter request #{self.barter_request_id}"
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if not self.content or not self.content.strip():
+            errors["content"] = "Write a nonempty message."
+        if self.barter_request_id:
+            barter = BarterRequest.objects.filter(pk=self.barter_request_id).values(
+                "sender_id", "recipient_id", "status"
+            ).first()
+            if barter:
+                if self.sender_id not in {barter["sender_id"], barter["recipient_id"]}:
+                    errors["sender"] = "Only barter participants can send messages."
+                if barter["status"] != BarterRequest.Status.ACCEPTED:
+                    errors["barter_request"] = "Chat is available only for accepted barter requests."
+        if errors:
+            raise ValidationError(errors)

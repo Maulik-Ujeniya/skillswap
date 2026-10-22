@@ -3,7 +3,7 @@ from django.db import IntegrityError, transaction
 
 from skills.models import SkillListing
 
-from .models import BarterRequest
+from .models import BarterMessage, BarterRequest
 
 
 def create_barter_request(*, sender, requested_skill, message, offered_skill=None):
@@ -51,3 +51,16 @@ def transition_barter_request(*, request_id, actor, status):
     barter.status = status
     barter.save(update_fields=["status", "updated_at"])
     return barter
+
+
+@transaction.atomic
+def send_barter_message(*, request_id, sender, content):
+    barter = BarterRequest.objects.select_for_update().get(pk=request_id)
+    if sender.pk not in {barter.sender_id, barter.recipient_id}:
+        raise PermissionDenied("Only barter participants can access this chat.")
+    if barter.status != BarterRequest.Status.ACCEPTED:
+        raise PermissionDenied("Chat is available only for accepted barter requests.")
+    message = BarterMessage(barter_request=barter, sender=sender, content=content.strip())
+    message.full_clean()
+    message.save()
+    return message
