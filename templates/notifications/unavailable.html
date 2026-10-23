@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Update unavailable — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="dashboard-card">
+    <h1 class="auth-title">Record unavailable</h1>
+    <p>This record was deleted or is no longer available to you. Your notification remains in your private inbox.</p>
+    <a href="{% url 'notifications:inbox' %}">Back to notifications</a>
+  </div>
+</section>
+{% endblock %}

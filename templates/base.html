@@ -24,6 +24,7 @@
           <a class="nav-link" href="{% url 'skills:my_skills' %}">My Skills</a>
           <a class="nav-link" href="{% url 'barters:my_requests' %}">My Barter Requests</a>
           <a class="nav-link" href="{% url 'credits:wallet' %}">Wallet</a>
+          <a class="nav-link" href="{% url 'notifications:inbox' %}">Notifications <span class="badge text-bg-secondary" aria-label="{{ notification_unread_count }} unread notifications">{{ notification_unread_count }}</span></a>
           <a class="nav-link" href="{% url 'skills:add' %}">Add Skill</a>
           <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
             {% csrf_token %}<button class="btn nav-link" type="submit">Logout</button>

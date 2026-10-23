@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "barters.apps.BartersConfig",
     "credits.apps.CreditsConfig",
     "reviews.apps.ReviewsConfig",
+    "notifications.apps.NotificationsConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -56,6 +57,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "notifications.context_processors.unread_notifications",
     ]},
 }]
 WSGI_APPLICATION = "config.wsgi.application"

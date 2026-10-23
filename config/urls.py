@@ -8,6 +8,7 @@ urlpatterns = [
     path("skills/", include("skills.urls")),
     path("barters/", include("barters.urls")),
     path("wallet/", include("credits.urls")),
+    path("notifications/", include("notifications.urls")),
     path("", include("reviews.urls")),
     path("", include("accounts.urls")),
     path("", include("core.urls")),

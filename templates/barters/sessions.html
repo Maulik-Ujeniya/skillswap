@@ -34,7 +34,7 @@
     </div>
     <h2 id="session-list" class="h3 mb-3">Your sessions &amp; next actions</h2>
     {% for proposal in session_proposals %}
-      <article class="dashboard-card listing-copy mb-3">
+      <article id="session-{{ proposal.pk }}" class="dashboard-card listing-copy mb-3">
         <p class="eyebrow">{% if proposal.settled_at %}Completed{% else %}{{ proposal.get_status_display }}{% endif %}</p>
         <h3 class="h4"><time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}</h3>
         <p>Proposed by {{ proposal.proposed_by.username }}.</p>

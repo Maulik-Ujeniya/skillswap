@@ -5,6 +5,8 @@ from django.utils import timezone
 
 from barters.models import BarterSession
 from barters.scheduling_services import check_session_participant
+from notifications.models import Notification
+from notifications.services import notify_participant
 from .models import CreditTransaction, Wallet
 
 
@@ -66,4 +68,7 @@ def confirm_completion(*, session_id, actor):
         ])
         session.settled_at = now
     session.save(update_fields=[field, "settled_at", "updated_at"])
+    if session.settled_at:
+        notify_participant(actor=actor, barter=session.barter_request, session=session,
+                           event_type=Notification.Event.SESSION_SETTLED, event_id=session.pk)
     return session
