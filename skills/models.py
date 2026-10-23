@@ -49,6 +49,7 @@ class SkillListing(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    is_hidden = models.BooleanField(default=False, db_default=False, help_text="Hidden from public discovery by moderation.")
 
     class Meta:
         ordering = ["-created_at", "-pk"]

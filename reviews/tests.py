@@ -294,7 +294,7 @@ class ReviewViewTests(ReviewFixtures, TestCase):
     def test_admin_cannot_add_edit_delete_or_bulk_delete(self):
         review = self.submit(self.session)
         model_admin = admin.site._registry[Review]
-        request = type("Request", (), {"user": self.sender})()
+        request = type("Request", (), {"user": self.sender, "GET": {}})()
         self.assertFalse(model_admin.has_add_permission(request))
         self.assertFalse(model_admin.has_change_permission(request, review))
         self.assertFalse(model_admin.has_delete_permission(request, review))

@@ -325,14 +325,14 @@ class NotificationSecurityAndViewTests(NotificationFixtures, TestCase):
         with self.assertNumQueries(0):
             self.assertEqual(str(unread_notifications(request)["notification_unread_count"]), "0")
 
-    def test_admin_is_recipient_scoped_even_for_superuser(self):
+    def test_superuser_admin_can_inspect_delivery_without_changing_it(self):
         self.stranger.is_superuser = self.stranger.is_staff = True
         self.stranger.save()
         model_admin = admin.site._registry[Notification]
         request = RequestFactory().get("/admin/")
         request.user = self.stranger
-        self.assertFalse(model_admin.get_queryset(request).exists())
-        self.assertFalse(model_admin.has_view_permission(request, self.item))
+        self.assertTrue(model_admin.get_queryset(request).filter(pk=self.item.pk).exists())
+        self.assertTrue(model_admin.has_view_permission(request, self.item))
         self.assertFalse(model_admin.has_add_permission(request))
         self.assertFalse(model_admin.has_change_permission(request, self.item))
         self.assertFalse(model_admin.has_delete_permission(request, self.item))

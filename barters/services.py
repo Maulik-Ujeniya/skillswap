@@ -21,11 +21,15 @@ def create_barter_request(*, sender, requested_skill, message, offered_skill=Non
             if requested_skill.pk not in locked:
                 raise ValidationError("The requested skill no longer exists.")
             requested = locked[requested_skill.pk]
+            if requested.is_hidden:
+                raise ValidationError("This skill is unavailable for new barter requests.")
             offered = None
             if offered_skill is not None:
                 if offered_skill.pk not in locked:
                     raise ValidationError({"offered_skill": "The offered skill no longer exists."})
                 offered = locked[offered_skill.pk]
+                if offered.is_hidden:
+                    raise ValidationError({"offered_skill": "This skill is unavailable for new offers."})
             barter = BarterRequest(
                 sender=sender, recipient_id=requested.owner_id, requested_skill=requested,
                 offered_skill=offered, message=message.strip(),

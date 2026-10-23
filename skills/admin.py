@@ -1,20 +1,13 @@
 from django.contrib import admin
+from core.admin_tools import ModerationAdmin
 
 from .models import SkillListing
 
 
 @admin.register(SkillListing)
-class SkillListingAdmin(admin.ModelAdmin):
-    list_display = ("title", "owner", "category", "proficiency_level", "availability_status", "created_at")
-    list_filter = ("category", "proficiency_level", "availability_status")
-    readonly_fields = ("created_at", "updated_at")
-    exclude = ("owner",)
-
-    def get_queryset(self, request):
-        # Apply the same ownership boundary to admin object and bulk actions.
-        return super().get_queryset(request).filter(owner=request.user)
-
-    def save_model(self, request, obj, form, change):
-        if not change:
-            obj.owner = request.user
-        super().save_model(request, obj, form, change)
+class SkillListingAdmin(ModerationAdmin):
+    list_display = ("title", "owner", "category", "proficiency_level", "availability_status", "is_hidden", "created_at", "updated_at")
+    list_filter = ("is_hidden", "category", "proficiency_level", "availability_status", "created_at")
+    search_fields = ("title", "description", "owner__username", "owner__email")
+    list_select_related = ("owner",)
+    readonly_fields = ("owner", "title", "category", "description", "proficiency_level", "availability_status", "is_hidden", "created_at", "updated_at")

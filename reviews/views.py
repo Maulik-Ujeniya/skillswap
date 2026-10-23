@@ -46,7 +46,7 @@ def create(request, pk):
 @require_GET
 def public_profile(request, pk):
     member = get_object_or_404(get_user_model(), pk=pk, is_active=True)
-    reviews = Review.objects.filter(recipient=member)
+    reviews = Review.objects.filter(recipient=member, is_hidden=False)
     summary = reviews.aggregate(average=Avg("rating"), count=Count("pk"))
     page = Paginator(reviews.select_related("reviewer"), 20).get_page(request.GET.get("page"))
     # Existing profile fields remain private; only usernames and reviews are public.

@@ -16,7 +16,7 @@ class BarterRequestForm(forms.Form):
 
     def __init__(self, *args, sender, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["offered_skill"].queryset = SkillListing.objects.filter(owner=sender)
+        self.fields["offered_skill"].queryset = SkillListing.objects.filter(owner=sender, is_hidden=False)
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
 

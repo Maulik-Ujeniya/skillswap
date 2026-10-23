@@ -306,14 +306,14 @@ class SkillListingViewTests(TestCase):
         self.assertContains(response, 'href="/skills/"')
         self.assertNotContains(response, 'href="/skills/my/"')
 
-    def test_admin_cannot_modify_another_owners_listing(self):
+    def test_admin_can_inspect_but_cannot_rewrite_another_owners_listing(self):
         self.other.is_staff = True
         self.other.is_superuser = True
         self.other.save()
         self.client.force_login(self.other)
         change_url = reverse("admin:skills_skilllisting_change", args=[self.listing.pk])
         response = self.client.post(change_url, listing_data(title="Unauthorized admin edit"))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 403)
         self.listing.refresh_from_db()
         self.assertEqual(self.listing.title, listing_data()["title"])
         self.assertContains(self.client.get(reverse("admin:skills_skilllisting_changelist")), self.other_listing.title)
@@ -322,15 +322,15 @@ class SkillListingViewTests(TestCase):
         })
         self.assertTrue(SkillListing.objects.filter(pk=self.listing.pk).exists())
 
-    def test_admin_add_assigns_owner_and_owner_can_edit(self):
+    def test_admin_does_not_create_or_rewrite_listings_outside_owner_workflow(self):
         self.owner.is_staff = True
         self.owner.is_superuser = True
         self.owner.save()
         response = self.client.post(reverse("admin:skills_skilllisting_add"), listing_data(title="Admin-created listing", owner=self.other.pk))
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(SkillListing.objects.get(title="Admin-created listing").owner, self.owner)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(SkillListing.objects.filter(title="Admin-created listing").exists())
         response = self.client.post(reverse("admin:skills_skilllisting_change", args=[self.listing.pk]), listing_data(title="Owner admin update", owner=self.other.pk))
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 403)
         self.listing.refresh_from_db()
-        self.assertEqual(self.listing.title, "Owner admin update")
+        self.assertEqual(self.listing.title, listing_data()["title"])
         self.assertEqual(self.listing.owner, self.owner)

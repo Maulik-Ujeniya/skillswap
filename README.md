@@ -1,7 +1,7 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 11 adds private in-app notifications
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 13 adds administration and moderation
 to private barter chat, barter requests, marketplace search, filters, skill listings and user profiles,
 registration, login, POST-only logout, the protected
 dashboard, public homepage, admin routing, environment configuration and CI.
@@ -277,6 +277,66 @@ successful settlement notifies the participant who confirmed first. Open an
 update, mark it read, and refresh to check state and badge counts. A third account
 must receive 404 when trying another recipient's open/read URL. Delete a test
 barter through the existing skill deletion flow and check the unavailable state.
+
+### Administration and moderation (Milestone 13)
+
+Use `/admin/` with an existing authorized staff or superuser account. No accounts
+or permissions are automatically granted. Django's standard model permissions
+control model access; ordinary users cannot use admin. App labels, list columns,
+search, filters, 50-row pagination and stable ordering organize accounts, profiles,
+skills, barter history, messages, sessions, wallets, transactions, reviews and
+notification delivery records. Public page templates and styling are unchanged.
+
+User/profile lists show account and join information. Account details provide
+related admin links only where the viewer has permission; wallet summaries need
+`credits.view_wallet`. Stored passwords and password hashes are omitted. Staff
+with `auth.change_user` can edit and activate/deactivate ordinary accounts, but
+cannot edit privileged accounts, change their passwords, assign roles/permissions,
+or deactivate themselves. Superusers manage roles and groups through standard
+Django forms. Group permission editing is superuser-only to prevent staff from
+granting themselves privileges. Profile edits reuse the existing validated
+`ProfileForm`, including image validation, with the user relationship read-only.
+
+Skill and review model details are read-only. Their **Hide selected records** and
+**Restore selected records** actions require the corresponding `change` model
+permission, use POST/CSRF and create Django admin audit entries. `view` permission
+alone cannot moderate. Two additive migrations introduce `is_hidden` flags with
+both Python and PostgreSQL defaults of false: existing records remain visible,
+and older model code can still insert records safely during deployment.
+
+Hidden skills disappear from marketplace discovery and non-owner detail views;
+they cannot be requested or offered in new barter requests. Owners can still
+manage their existing listing, but cannot change its moderation state. Existing
+barters, chat, sessions and credit settlement remain functional and referenced
+records are retained. Hiding reviews preserves their reviewer, recipient, rating,
+comment, session and timestamp; only public visibility changes. Hidden reviews
+do not contribute to public averages/counts. Restoring reverses this. Reviews
+remain immutable, and hidden reviews still count toward the one-review limit.
+
+Barter requests, sessions, wallets, transactions and notification delivery records
+are read-only in admin, including for superusers. Chat metadata requires message
+model permission; message bodies are restricted to superusers for legitimate
+moderation. Staff cannot search message bodies or retrieve them through detail
+forms. Authorized notification administrators can inspect platform delivery
+records, while the public notification inbox/actions remain recipient-only.
+
+Admin record creation and deletion are disabled for skills and historical/
+financial models. User deletion is disabled because it would cascade into barter
+and financial history. Destructive bulk actions are disabled. Balances, credit
+grants, transaction amounts, session terms, status transitions and settlement
+cannot be edited or replayed in admin. Existing owner-facing skill CRUD remains
+the authoring workflow; administration uses reversible moderation instead.
+
+Admin entry points: `/admin/auth/user/`, `/admin/accounts/userprofile/`,
+`/admin/skills/skilllisting/`, `/admin/barters/barterrequest/`,
+`/admin/barters/bartermessage/`, `/admin/barters/bartersession/`,
+`/admin/credits/wallet/`, `/admin/credits/credittransaction/`,
+`/admin/reviews/review/`, `/admin/notifications/notification/`.
+
+Deferred: content-authoring shortcuts, financial adjustments, permanent historical
+record deletion, moderation case/ticket workflows and analytics dashboards.
+These are not part of this foundation. No manual browser verification is claimed;
+the regression suite exercises actual admin pages and permission boundaries.
 
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using
