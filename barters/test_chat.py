@@ -242,7 +242,8 @@ class BarterChatViewTests(AcceptedBarterFixtures, TestCase):
     def test_thread_and_message_senders_do_not_cause_per_message_queries(self):
         for index in range(5):
             send_barter_message(request_id=self.accepted.pk, sender=self.sender if index % 2 else self.recipient, content=f"Message {index}")
-        with self.assertNumQueries(4):
+        # Session/auth (2), barter (1), messages with senders (1), navbar unread count (1).
+        with self.assertNumQueries(5):
             response = self.client.get(self.url)
             self.assertEqual(response.status_code, 200)
 

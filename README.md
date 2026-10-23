@@ -1,11 +1,11 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 10 adds reviews and ratings
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 11 adds private in-app notifications
 to private barter chat, barter requests, marketplace search, filters, skill listings and user profiles,
 registration, login, POST-only logout, the protected
 dashboard, public homepage, admin routing, environment configuration and CI.
-Notifications and later features are not implemented.
+Email, SMS, background delivery and later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -234,6 +234,49 @@ review text is escaped. Deleting an existing barter/session preserves published
 reviews with their optional session reference cleared, retaining the current
 skill and barter deletion behavior. The migration adds only the reviews table;
 it never changes wallet balances, settlement rules or existing records.
+
+### In-app notifications (Milestone 11)
+
+Logged-in users open `/notifications/` from the shared navigation. The badge
+counts only their unread notifications. The inbox shows 20 updates per page,
+newest first, with event type, timestamp, read state and a relevant-record link.
+Opening an update does not mark it read; **Mark as read** sends a CSRF-protected
+POST to `/notifications/<id>/read/`. Repeating that action preserves the original
+read timestamp. Caller-supplied redirects and recipient fields are ignored.
+
+Existing services create notifications for the other participant after a new
+barter request, acceptance/rejection, chat message, session proposal/response,
+or successful session settlement. Cancellation, first completion confirmation,
+welcome credits and reviews do not generate additional events. The actor never
+receives their own notification; after settlement, the final confirmer sees the
+existing success message while the other participant receives the notification.
+
+Notifications are written after the relevant service writes, inside the same
+PostgreSQL transaction. They become visible with the successful commit, and an
+outer rollback removes both event and notification. A recipient/event-key unique
+constraint prevents repeat delivery of the same event. POST/redirect/GET refreshes
+do not repeat actions. The migration creates only the notifications table: it
+neither backfills historical events nor modifies existing application records.
+
+Every inbox, open and read action is scoped to the authenticated recipient, even
+for staff/superusers. The read-only admin has the same recipient scope. Stored
+destinations must match server-generated internal paths. The open endpoint
+`/notifications/<id>/open/` rechecks recipient membership and record availability
+before redirecting. Deleted or unavailable records keep their notification with
+a helpful unavailable state (HTTP 410 when opened), rather than an unsafe or
+broken link. Notification messages contain the actor's username and event summary,
+never private chat/request text. Existing destination views still enforce their
+own permissions. No email, polling, WebSockets, tasks or extra dependencies are used.
+
+Manual checks: use two accounts in separate browser sessions. Send a barter
+request and inspect the recipient's inbox/badge. Accept it and inspect the sender's
+inbox. Send chat messages, propose a future session, then confirm or decline it
+from the other account. For a confirmed session, wait until its scheduled end and
+confirm completion from both accounts with sufficient learner credits. Only the
+successful settlement notifies the participant who confirmed first. Open an
+update, mark it read, and refresh to check state and badge counts. A third account
+must receive 404 when trying another recipient's open/read URL. Delete a test
+barter through the existing skill deletion flow and check the unavailable state.
 
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using

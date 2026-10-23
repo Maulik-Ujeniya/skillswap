@@ -1,5 +1,7 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from notifications.models import Notification
+from notifications.services import notify_participant
 
 from .models import BarterRequest, BarterSession
 
@@ -26,6 +28,8 @@ def propose_session(*, request_id, proposer, scheduled_for, delivered_skill, dur
     )
     proposal.full_clean()
     proposal.save()
+    notify_participant(actor=proposer, barter=barter, session=proposal,
+                       event_type=Notification.Event.SESSION_PROPOSED, event_id=proposal.pk)
     return proposal
 
 
@@ -42,4 +46,7 @@ def respond_to_session(*, session_id, actor, status):
     proposal.status = status
     proposal.full_clean()
     proposal.save(update_fields=["status", "updated_at"])
+    event_type = Notification.Event.SESSION_CONFIRMED if status == BarterSession.Status.CONFIRMED else Notification.Event.SESSION_DECLINED
+    notify_participant(actor=actor, barter=proposal.barter_request, session=proposal,
+                       event_type=event_type, event_id=proposal.pk)
     return proposal

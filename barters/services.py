@@ -2,6 +2,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 
 from skills.models import SkillListing
+from notifications.models import Notification
+from notifications.services import notify_participant
 
 from .models import BarterMessage, BarterRequest
 
@@ -30,6 +32,7 @@ def create_barter_request(*, sender, requested_skill, message, offered_skill=Non
             )
             barter.full_clean()
             barter.save()
+            notify_participant(actor=sender, barter=barter, event_type=Notification.Event.BARTER_RECEIVED, event_id=barter.pk)
             return barter
     except IntegrityError as error:
         diagnostic = getattr(error.__cause__, "diag", None)
@@ -50,6 +53,9 @@ def transition_barter_request(*, request_id, actor, status):
         raise ValidationError("This request is no longer pending and cannot be changed.")
     barter.status = status
     barter.save(update_fields=["status", "updated_at"])
+    if status in {BarterRequest.Status.ACCEPTED, BarterRequest.Status.REJECTED}:
+        event_type = Notification.Event.BARTER_ACCEPTED if status == BarterRequest.Status.ACCEPTED else Notification.Event.BARTER_REJECTED
+        notify_participant(actor=actor, barter=barter, event_type=event_type, event_id=barter.pk)
     return barter
 
 
@@ -63,4 +69,5 @@ def send_barter_message(*, request_id, sender, content):
     message = BarterMessage(barter_request=barter, sender=sender, content=content.strip())
     message.full_clean()
     message.save()
+    notify_participant(actor=sender, barter=barter, event_type=Notification.Event.CHAT_MESSAGE, event_id=message.pk)
     return message

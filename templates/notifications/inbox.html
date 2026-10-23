@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Notifications — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <h1 class="auth-title">Notifications</h1>
+  <p>Your private updates, newest first. Opening an update leaves it unread until you choose Mark as read.</p>
+  {% for notification in page_obj %}
+    <article class="dashboard-card listing-copy mb-3">
+      <p class="eyebrow">{% if notification.is_read %}Read{% else %}Unread{% endif %} · {{ notification.get_event_type_display }}</p>
+      <p>{{ notification.message }}</p>
+      <p class="small text-muted"><time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:'j M Y, H:i T' }}</time></p>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        {% if notification.destination_available %}
+          <a href="{% url 'notifications:open' notification.pk %}">View related record</a>
+        {% else %}<span class="text-muted">This record is no longer available.</span>{% endif %}
+        {% if not notification.is_read %}
+          <form method="post" action="{% url 'notifications:read' notification.pk %}">
+            {% csrf_token %}<button class="btn btn-outline-primary" type="submit">Mark as read</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+  {% empty %}<p class="dashboard-card text-muted">No notifications yet. New activity from your barter partners will appear here.</p>{% endfor %}
+  {% if page_obj.has_other_pages %}
+    <nav aria-label="Notification pages" class="d-flex gap-3">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+  <a class="d-inline-block mt-4" href="{% url 'barters:my_requests' %}">My Barter Requests</a>
+</section>
+{% endblock %}
