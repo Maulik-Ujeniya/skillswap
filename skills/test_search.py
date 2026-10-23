@@ -122,7 +122,7 @@ class SkillSearchTests(TestCase):
         self.assertContains(response, "No matching skills")
         self.assertContains(response, "Try a different keyword or fewer filters")
         self.assertContains(response, "0 skills found.")
-        self.assertContains(response, '<a href="/skills/">Clear Filters</a>', html=True)
+        self.assertContains(response, '<a class="btn btn-primary" href="/skills/">Clear Filters</a>', html=True)
         _, listings = self.results()
         self.assertEqual(len(listings), 6)
 

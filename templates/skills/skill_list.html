@@ -1,43 +1,29 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Explore skills — SkillSwap{% endblock %}
+{% block page_class %} marketplace-screen{% endblock %}
+{% block page_styles %}<link href="{% static 'css/marketplace.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div><p class="eyebrow">Shared knowledge. New possibilities.</p><h1 class="auth-title">Explore skills</h1></div>
-    {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'skills:add' %}">Add Skill</a>{% endif %}
-  </div>
-  <form method="get" action="{% url 'skills:list' %}" class="dashboard-card search-panel mb-4" role="search" aria-label="Search skills">
-    {% if search_form.errors %}<p class="text-danger" role="alert">Please correct your search or filters.</p>{% endif %}
+<section class="container mp-shell" aria-labelledby="marketplace-heading">
+  <header class="mp-discovery">
+    <div class="mp-discovery-copy"><p class="eyebrow">The SkillSwap marketplace</p><h1 id="marketplace-heading">A little curiosity.<br><span>A whole new skill.</span></h1><p>Find someone who knows what you want to learn. Bring your skills, share your time, and grow together.</p></div>
+    <div class="mp-discovery-side"><div class="mp-discovery-art" aria-hidden="true"><span>✳</span><span>↗</span><span>⇄</span></div><p>Good knowledge deserves<br>good company.</p>{% if user.is_authenticated %}<a class="btn mp-light-button" href="{% url 'skills:add' %}">Add Skill {% include 'ui/icon.html' with name='arrow' %}</a>{% else %}<a class="btn mp-light-button" href="{% url 'accounts:register' %}">Share what you know {% include 'ui/icon.html' with name='arrow' %}</a>{% endif %}</div>
+  </header>
+  <form method="get" action="{% url 'skills:list' %}" class="mp-filter-console" role="search" aria-label="Search skills">
+    <div class="mp-filter-heading"><span class="mp-filter-icon" aria-hidden="true">⌕</span><div><h2>Find your next possibility</h2><p>Start with a keyword. Refine it your way.</p></div></div>
+    {% if search_form.errors %}<p class="mp-filter-error" role="alert">Please correct your search or filters.</p>{% endif %}
     {{ search_form.non_field_errors }}
-    <div class="row g-3 align-items-end">
-      {% for field in search_form %}
-        <div class="{% if field.name == 'q' %}col-12{% else %}col-md-4{% endif %}">
-          {% include 'ui/field.html' %}
-        </div>
-      {% endfor %}
-      <div class="col-12 d-flex flex-wrap align-items-center gap-3">
-        <button type="submit" class="btn btn-primary">Search skills</button>
-        <a href="{% url 'skills:list' %}">Clear Filters</a>
-      </div>
-    </div>
+    <div class="mp-search-row"><div>{% include 'ui/field.html' with field=search_form.q %}</div><button type="submit" class="btn btn-primary">Search skills <span aria-hidden="true">↗</span></button></div>
+    <div class="mp-filter-row"><div>{% include 'ui/field.html' with field=search_form.category %}</div><div>{% include 'ui/field.html' with field=search_form.proficiency_level %}</div><div>{% include 'ui/field.html' with field=search_form.availability_status %}</div><a class="btn btn-outline-primary mp-clear" href="{% url 'skills:list' %}">Clear Filters <span aria-hidden="true">↺</span></a></div>
   </form>
-  {% if not search_form.errors %}
-    <p class="text-muted" role="status">{{ listings|length }} skill{{ listings|length|pluralize }} found.</p>
-  {% endif %}
-  <div class="row g-4">
-    {% for listing in listings %}
-      {% include 'skills/_listing_card.html' %}
-    {% empty %}
-      <div class="col-12"><div class="dashboard-card">
-        {% if search_form.errors %}
-          <h2 class="h4">Let’s check those filters.</h2><p class="mb-0">Correct the fields above or <a href="{% url 'skills:list' %}">clear filters</a> to start again.</p>
-        {% elif filters_active %}
-          <h2 class="h4">No matching skills</h2><p class="mb-0">Try a different keyword or fewer filters, or <a href="{% url 'skills:list' %}">clear filters</a> to explore all skills.</p>
-        {% else %}
-          <h2 class="h4">A community starts with sharing.</h2><p class="mb-0">No skills have been listed yet. {% if user.is_authenticated %}<a href="{% url 'skills:add' %}">Share your first skill.</a>{% else %}<a href="{% url 'accounts:login' %}">Log in to share a skill.</a>{% endif %}</p>
-        {% endif %}
-      </div></div>
-    {% endfor %}
+  <div class="mp-results-heading"><div><p class="eyebrow">Real skills. Shared by real people.</p><h2>{% if filters_active %}Your discoveries{% else %}Explore the possibilities{% endif %}<span>.</span></h2></div><div class="mp-results-meta">{% if not search_form.errors %}<p class="ui-chip" role="status">{{ listings|length }} skill{{ listings|length|pluralize }} found.</p>{% endif %}<span>Newest first</span></div></div>
+  <div class="mp-listings">
+    {% for listing in listings %}{% include 'skills/_marketplace_card.html' %}{% empty %}
+    <div class="mp-empty"><span class="mp-empty-symbol" aria-hidden="true">{% include 'ui/icon.html' with name='skills' %}</span>
+      {% if search_form.errors %}<p class="eyebrow">A small adjustment</p><h2>Let’s check those filters.</h2><p>Correct the fields above or clear filters to start again.</p><a class="btn btn-primary" href="{% url 'skills:list' %}">Clear Filters</a>
+      {% elif filters_active %}<p class="eyebrow">Keep your curiosity open</p><h2>No matching skills</h2><p>Try a different keyword or fewer filters, or clear filters to explore all skills.</p><a class="btn btn-primary" href="{% url 'skills:list' %}">Clear Filters</a>
+      {% else %}<p class="eyebrow">Start something good</p><h2>A community starts with sharing.</h2><p>No skills have been listed yet. Your knowledge could be someone’s next discovery.</p>{% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'skills:add' %}">Share your first skill.</a>{% else %}<a class="btn btn-primary" href="{% url 'accounts:login' %}">Log in to share a skill.</a>{% endif %}{% endif %}
+    </div>{% endfor %}
   </div>
 </section>
 {% endblock %}
