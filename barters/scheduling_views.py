@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .models import BarterRequest, BarterSession
 from .scheduling_forms import SessionProposalForm
 from .scheduling_services import propose_session, respond_to_session
+from reviews.models import Review
 
 
 @never_cache
@@ -37,7 +38,9 @@ def sessions(request, pk):
             return redirect("barters:sessions", pk=barter.pk)
     return render(request, "barters/sessions.html", {
         "barter": barter, "form": form,
-        "session_proposals": barter.session_proposals.select_related("proposed_by", "provider", "learner"),
+        "session_proposals": barter.session_proposals.select_related("proposed_by", "provider", "learner").annotate(
+            has_reviewed=Exists(Review.objects.filter(session_id=OuterRef("pk"), reviewer=request.user)),
+        ),
         "current_time": timezone.now(), "time_zone": timezone.get_current_timezone_name(),
     })
 

@@ -24,7 +24,10 @@
         <section class="col-md-6"><h2 class="h4">Interests &amp; learning</h2>{% if profile.interests %}{{ profile.interests|linebreaks }}{% else %}<p class="text-muted">What would you love to learn?</p>{% endif %}</section>
       </div>
     </div>
-    <a href="{% url 'accounts:dashboard' %}">Back to dashboard</a>
+    <div class="d-flex flex-wrap gap-3">
+      <a href="{% url 'reviews:profile' user.pk %}">View your public reviews &amp; ratings</a>
+      <a href="{% url 'accounts:dashboard' %}">Back to dashboard</a>
+    </div>
   </div>
 </section>
 {% endblock %}
