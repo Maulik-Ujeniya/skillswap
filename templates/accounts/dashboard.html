@@ -2,23 +2,90 @@
 {% block title %}Your dashboard — SkillSwap{% endblock %}
 {% block content %}
 <section class="container auth-section">
-  <div class="dashboard-card">
+  <div class="dashboard-card mb-4">
     <p class="eyebrow">Your SkillSwap dashboard</p>
     <h1 class="auth-title">Hello, {{ user.username }}.</h1>
-    <p class="hero-description">You’re part of SkillSwap. This is your space to begin your journey of shared knowledge.</p>
-    <p class="mb-4">Share a skill, explore what others know, or send a barter request to start an exchange.</p>
-    <p><a href="{% url 'credits:wallet' %}">Your wallet: {{ user.wallet.balance }} credits</a></p>
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-      <a class="btn btn-primary" href="{% url 'skills:add' %}">Add Skill</a>
-      <a href="{% url 'skills:my_skills' %}">My Skills</a>
-      <a href="{% url 'skills:list' %}">Explore Skills</a>
-      <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>
-    </div>
+    <p class="hero-description">See your activity and take the next step in your skill exchange.</p>
     <div class="d-flex flex-wrap align-items-center gap-3">
-      <a class="btn btn-primary" href="{% url 'accounts:profile' %}">View Profile</a>
-      <a href="{% url 'accounts:profile_edit' %}">Edit Profile</a>
-      <a href="{% url 'core:home' %}">Explore how SkillSwap works</a>
+      <a class="btn btn-primary" href="{% url 'skills:list' %}">Explore Skills</a>
+      <a class="btn btn-outline-primary" href="{% url 'skills:add' %}">Add Skill</a>
     </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <section class="col-12 col-md-6 col-xl-4" aria-labelledby="dashboard-skills">
+      <div class="dashboard-card h-100">
+        <h2 id="dashboard-skills" class="h4">My Skills</h2>
+        <p class="h3">{{ skill_count }} skill{{ skill_count|pluralize }}</p>
+        {% if skill_count %}<p>Keep your listings and availability up to date.</p>
+        {% else %}<p>You haven't listed a skill yet. Add one to share what you know.</p>{% endif %}
+        <a href="{% url 'skills:my_skills' %}">Manage My Skills</a>
+      </div>
+    </section>
+    <section class="col-12 col-md-6 col-xl-4" aria-labelledby="dashboard-requests">
+      <div class="dashboard-card h-100">
+        <h2 id="dashboard-requests" class="h4">Barter Requests</h2>
+        <dl>
+          <dt>Incoming</dt><dd>{{ barter_counts.incoming }} total · <strong>{{ barter_counts.incoming_pending }} pending</strong></dd>
+          <dt>Outgoing</dt><dd>{{ barter_counts.outgoing }} total · <strong>{{ barter_counts.outgoing_pending }} pending</strong></dd>
+        </dl>
+        {% if barter_counts.incoming_pending %}<p>Next: review your pending incoming requests and accept or reject them.</p>
+        {% elif barter_counts.outgoing_pending %}<p>Waiting for the other participants to respond to your outgoing requests.</p>
+        {% elif not barter_counts.incoming and not barter_counts.outgoing %}<p>No barter requests yet. Explore Skills to find something you'd like to learn.</p>
+        {% else %}<p>No pending requests. Explore skills, or open an accepted barter to chat, schedule or complete a session.</p>{% endif %}
+        <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>
+      </div>
+    </section>
+    <section class="col-12 col-md-6 col-xl-4" aria-labelledby="dashboard-wallet">
+      <div class="dashboard-card h-100">
+        <h2 id="dashboard-wallet" class="h4">Time Credits</h2>
+        {% if wallet_balance != None %}
+          <p class="h3">Your wallet: {{ wallet_balance }} credits</p>
+          {% if wallet_balance == 0 %}<p>Your balance is zero. Earn credits by providing a session and completing the existing confirmation workflow.</p>
+          {% else %}<p>One completed hour transfers 1 credit from learner to provider after both confirm completion.</p>{% endif %}
+        {% else %}<p>Your wallet is unavailable. Please contact the site administrator.</p>{% endif %}
+        <a href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a>
+      </div>
+    </section>
+    <section class="col-12 col-md-6 col-xl-4" aria-labelledby="dashboard-notifications">
+      <div class="dashboard-card h-100">
+        <h2 id="dashboard-notifications" class="h4">Notifications</h2>
+        <p class="h3">{{ notification_unread_count }} unread</p>
+        {% if notification_unread_count %}<p>Check your unread updates from your barter partners.</p>
+        {% else %}<p>You're all caught up. No unread notifications.</p>{% endif %}
+        <a href="{% url 'notifications:inbox' %}">View Notifications</a>
+      </div>
+    </section>
+    <section class="col-12 col-xl-8" aria-labelledby="dashboard-sessions">
+      <div class="dashboard-card h-100">
+        <h2 id="dashboard-sessions" class="h4">Upcoming confirmed sessions</h2>
+        <p>{{ upcoming_session_count }} upcoming confirmed session{{ upcoming_session_count|pluralize }}.</p>
+        {% if upcoming_sessions %}
+          <p class="small text-muted">Showing the next {{ upcoming_sessions|length }} of {{ upcoming_session_count }}. Times are shown in {{ time_zone }}.</p>
+          <ul class="list-unstyled mb-0">
+            {% for session in upcoming_sessions %}
+              <li class="listing-copy border-top pt-3 mb-3">
+                <h3 class="h5">{{ session.skill_title|default:session.barter_request.requested_skill.title }}</h3>
+                <p class="mb-1"><time datetime="{{ session.scheduled_for|date:'c' }}">{{ session.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}
+                  · With {% if user.pk == session.barter_request.sender_id %}{{ session.barter_request.recipient.username }}{% else %}{{ session.barter_request.sender.username }}{% endif %}</p>
+                {% if session.has_credit_terms %}<p class="small">Duration: {{ session.duration_hours }} hour{{ session.duration_hours|pluralize }}. Completion is available after the scheduled end time.</p>
+                {% elif session.duration_hours %}<p class="small">This session's credit terms are no longer complete. Open its workflow for guidance.</p>
+                {% else %}<p class="small">This older session has no duration or credit terms recorded. Open its workflow for guidance.</p>{% endif %}
+                <a href="{% url 'barters:sessions' session.barter_request_id %}#session-{{ session.pk }}">Open session workflow</a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}<p>No upcoming confirmed sessions. Open an accepted barter to propose a time, or check whether a proposal is waiting for the other participant.</p>{% endif %}
+        <p class="small text-muted">Pending proposals, sessions already started and completed sessions are available through My Barter Requests.</p>
+        <a href="{% url 'barters:my_requests' %}">Find all your session workflows</a>
+      </div>
+    </section>
+  </div>
+
+  <div class="dashboard-card d-flex flex-wrap align-items-center gap-3">
+    <a href="{% url 'accounts:profile' %}">View Profile</a>
+    <a href="{% url 'accounts:profile_edit' %}">Edit Profile</a>
+    <a href="{% url 'core:home' %}">Explore how SkillSwap works</a>
   </div>
 </section>
 {% endblock %}
