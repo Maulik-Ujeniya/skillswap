@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Review unavailable — SkillSwap{% endblock %}
+{% block content %}
+<section class="container auth-section">
+  <div class="profile-form-card dashboard-card mx-auto">
+    <h1 class="auth-title">Review unavailable</h1>
+    {% for error in errors %}<p role="alert">{{ error }}</p>{% endfor %}
+    <a href="{% url 'barters:sessions' session.barter_request_id %}#session-list">Back to Sessions &amp; completion</a>
+  </div>
+</section>
+{% endblock %}

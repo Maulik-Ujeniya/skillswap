@@ -3,6 +3,11 @@
   <p class="text-success">Credit transfer: complete. {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} transferred from {{ proposal.learner.username }} to {{ proposal.provider.username }} on {{ proposal.settled_at|date:'j M Y, H:i' }} {{ time_zone }}.</p>
   <p>No further completion action is needed. This session cannot transfer credits again.</p>
   <p><strong>Next:</strong> <a href="{% url 'credits:wallet' %}#transaction-history">View your transaction history</a>.</p>
+  {% if proposal.has_reviewed %}
+    <p>Review submitted. Your published review cannot be changed.</p>
+  {% else %}
+    <p><a class="btn btn-primary" href="{% url 'reviews:create' proposal.pk %}">Review the other participant</a></p>
+  {% endif %}
 {% else %}
   {% if not proposal.has_credit_terms %}
     <p class="text-muted">This session has no complete credit terms: its skill, participants or duration are missing or its skill is no longer available. It cannot transfer credits.</p>

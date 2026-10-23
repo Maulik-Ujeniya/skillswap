@@ -1,11 +1,11 @@
 # SkillSwap
 
 Skill and service bartering platform for an MCA Semester 3 project, built with
-Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 9 adds time-credit wallets and session completion
+Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 10 adds reviews and ratings
 to private barter chat, barter requests, marketplace search, filters, skill listings and user profiles,
 registration, login, POST-only logout, the protected
 dashboard, public homepage, admin routing, environment configuration and CI.
-Reviews, notifications and later features are not implemented.
+Notifications and later features are not implemented.
 The initial design is provisional; no UI prototype was available.
 
 ## Local setup
@@ -208,6 +208,32 @@ If an offered skill is deleted before completion, its session cannot settle.
 Wallets and their history are private to their owner, and no balance-editing
 route or writable credit admin is provided. Database migrations are additive;
 rolling back a welcome grant does not withdraw credits that may have been spent.
+
+### Reviews and ratings (Milestone 10)
+
+Completed, settled session cards show **Review the other participant**. Each
+participant may submit one 1–5 star rating and an optional written review of up
+to 2,000 characters at `/reviews/sessions/<session-id>/`. The recipient is derived
+from the session's provider and learner, never from submitted form data. Reviews
+require both completion confirmations and matching successful debit/credit ledger
+entries. Pending, declined, uncompleted and unsuccessfully settled sessions are
+ineligible; unrelated users receive HTTP 404. Duplicate submissions return HTTP 409.
+
+Reviews are public and immutable after submission. The form explains this before
+publishing. POST requests require login and CSRF protection. Session row locks and
+a database uniqueness constraint prevent concurrent duplicates; database checks
+also enforce the rating range and prevent self-reviews. The review admin is
+read-only. No review edit or delete routes exist.
+
+Public member pages at `/profiles/<user-id>/` show usernames, received reviews,
+their count and arithmetic average rating, with 20 reviews per page. Skill cards,
+skill detail pages and the private profile link to these public pages. Existing
+profile biography, location, interests, photos, email, wallet data and session
+details remain private and are not added to the public review page. Published
+review text is escaped. Deleting an existing barter/session preserves published
+reviews with their optional session reference cleared, retaining the current
+skill and barter deletion behavior. The migration adds only the reviews table;
+it never changes wallet balances, settlement rules or existing records.
 
 On Windows, create the environment with `py -3.12 -m venv .venv`, activate it
 with `.venv\Scripts\Activate.ps1`, and copy the example using

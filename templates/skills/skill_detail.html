@@ -6,6 +6,7 @@
     <p class="eyebrow">{{ listing.get_category_display }}</p>
     <h1 class="auth-title">{{ listing.title }}</h1>
     <p class="text-muted">Shared by {{ listing.owner.username }}</p>
+    <p><a href="{% url 'reviews:profile' listing.owner_id %}">View {{ listing.owner.username }}'s public profile &amp; ratings</a></p>
     <dl class="row mt-4">
       <dt class="col-sm-3">Proficiency</dt><dd class="col-sm-9">{{ listing.get_proficiency_level_display }}</dd>
       <dt class="col-sm-3">Availability</dt><dd class="col-sm-9">{{ listing.get_availability_status_display }}</dd>
