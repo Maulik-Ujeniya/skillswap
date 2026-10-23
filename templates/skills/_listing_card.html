@@ -1,3 +1,6 @@
+{% if management_card %}
+{% include 'skills/_my_skill_card.html' %}
+{% else %}
 <div class="col-md-6 col-lg-4">
   <article class="dashboard-card listing-card h-100 listing-copy">
     <p class="eyebrow">{{ listing.get_category_display }}</p>
@@ -8,3 +11,4 @@
     <div class="listing-card-footer"><span class="listing-owner"><span class="avatar-small" aria-hidden="true">{{ listing.owner.username|first|upper }}</span>Shared by {{ listing.owner.username }}</span>{% if listing.owner.is_active %}<a href="{% url 'reviews:profile' listing.owner_id %}">Public profile &amp; ratings</a>{% else %}<span>Account inactive</span>{% endif %}</div>
   </article>
 </div>
+{% endif %}
