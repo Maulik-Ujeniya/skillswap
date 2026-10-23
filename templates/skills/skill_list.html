@@ -6,15 +6,13 @@
     <div><p class="eyebrow">Shared knowledge. New possibilities.</p><h1 class="auth-title">Explore skills</h1></div>
     {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'skills:add' %}">Add Skill</a>{% endif %}
   </div>
-  <form method="get" action="{% url 'skills:list' %}" class="dashboard-card mb-4" role="search" aria-label="Search skills">
+  <form method="get" action="{% url 'skills:list' %}" class="dashboard-card search-panel mb-4" role="search" aria-label="Search skills">
     {% if search_form.errors %}<p class="text-danger" role="alert">Please correct your search or filters.</p>{% endif %}
     {{ search_form.non_field_errors }}
     <div class="row g-3 align-items-end">
       {% for field in search_form %}
         <div class="{% if field.name == 'q' %}col-12{% else %}col-md-4{% endif %}">
-          <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.errors %}<div id="{{ field.auto_id }}_error" class="text-danger">{{ field.errors }}</div>{% endif %}
+          {% include 'ui/field.html' %}
         </div>
       {% endfor %}
       <div class="col-12 d-flex flex-wrap align-items-center gap-3">

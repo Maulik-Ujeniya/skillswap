@@ -1,0 +1,10 @@
+<footer class="home-footer">
+  <div class="home-wrap">
+    <div class="home-footer-top">
+      <div><a class="home-brand" href="{% url 'core:home' %}"><span class="home-brand-mark" aria-hidden="true">⇄</span>SkillSwap<span class="home-brand-dot" aria-hidden="true">.</span></a><p>A little give. A lot to gain.<br>A world of knowledge, shared.</p></div>
+      <nav aria-label="Explore SkillSwap"><span class="home-footer-label">Follow your curiosity</span><a href="{% url 'skills:list' %}">Explore Skills <span aria-hidden="true">↗</span></a><a href="#how-it-works">How it works <span aria-hidden="true">↗</span></a></nav>
+      <nav aria-label="Your SkillSwap account"><span class="home-footer-label">Make a connection</span><a href="{% url 'accounts:register' %}">Join SkillSwap <span aria-hidden="true">↗</span></a><a href="{% url 'accounts:login' %}">Login <span aria-hidden="true">↗</span></a></nav>
+    </div>
+    <div class="home-footer-bottom"><span>© {% now 'Y' %} SkillSwap</span><span>Built on shared knowledge. No money exchanged.</span><a href="#main-content">Back to top <span aria-hidden="true">↑</span></a></div>
+  </div>
+</footer>

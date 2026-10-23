@@ -1,0 +1,131 @@
+/* Shared SkillSwap tokens. Breakpoints: 375, 576, 768, 992, 1200, 1440px. */
+:root {
+  --ink: #193a33;
+  --muted: #52675e;
+  --brand: #176451;
+  --brand-dark: #103f34;
+  --paper: #f7f7f1;
+  --surface: #fff;
+  --surface-soft: #edf3ed;
+  --line: #d7e1d9;
+  --accent: #edbc70;
+  --accent-soft: #fff2d9;
+  --success: #20633b;
+  --success-bg: #e7f3e9;
+  --warning: #765013;
+  --warning-bg: #fff1d4;
+  --danger: #a33235;
+  --danger-bg: #fbe9e7;
+  --info: #23576b;
+  --info-bg: #e6f1f5;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --text-xs: .75rem;
+  --text-sm: .875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --title: clamp(1.9rem, 4vw, 2.8rem);
+  --display: clamp(2.8rem, 5.5vw, 5rem);
+  --radius-sm: .55rem;
+  --radius: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 999px;
+  --shadow-sm: 0 3px 12px #173e2d07;
+  --shadow: 0 14px 40px #173e2d0c;
+  --focus: #9a5814;
+  --z-dropdown: 20;
+  --z-header: 30;
+  --z-skip: 100;
+  --content-width: 1200px;
+  --reading-width: 48rem;
+  --break-sm: 576px;
+  --break-md: 768px;
+  --break-lg: 992px;
+  --break-xl: 1200px;
+}
+
+/* Member/shared interface semantics. Guest homepage and administration retain
+   their existing tokens; only base.html's .platform-site consumes this layer. */
+.platform-site {
+  color-scheme: light;
+  --ink: #162f26;
+  --muted: #56665c;
+  --paper: #f6f6ef;
+  --surface: #fffef9;
+  --surface-soft: #edf0e5;
+  --line: #d9e0d5;
+  --control-line: #839887;
+  --brand: #145c46;
+  --brand-dark: #103b2e;
+  --action-bg: #145c46;
+  --action-ink: #ffffff;
+  --action-hover: #104a38;
+  --accent: #d4f287;
+  --accent-soft: #edf5dc;
+  --apricot: #f0c6a8;
+  --forest: #103b2e;
+  --on-forest: #f4f7ed;
+  --forest-muted: #c7decd;
+  --success: #20633b;
+  --success-bg: #e7f3e9;
+  --warning: #765013;
+  --warning-bg: #fff1d4;
+  --danger: #a33235;
+  --danger-bg: #fbe9e7;
+  --info: #23576b;
+  --info-bg: #e6f1f5;
+  --focus: #8c4c12;
+  --font-body: "Segoe UI Variable Display", "Aptos Display", "Segoe UI", system-ui, sans-serif;
+  --content-width: 1200px;
+  --shell-width: 1440px;
+  --radius-sm: .875rem;
+  --radius: 1.25rem;
+  --radius-lg: 1.75rem;
+  --shadow-sm: 0 3px 14px #183c2505;
+  --shadow: 0 18px 48px #183c2510;
+  --control-shadow: 0 0 0 4px #145c4618;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23162f26' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--paper);
+  --bs-border-color: var(--line);
+  --bs-secondary-color: var(--muted);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .platform-site {
+    color-scheme: dark;
+    --ink: #f2f4ec; --muted: #b6c7bc; --paper: #0c1815;
+    --surface: #152720; --surface-soft: #22392c; --line: #385247;
+    --control-line: #789783; --brand: #c0e888; --brand-dark: #d4f287;
+    --action-bg: #d4f287; --action-ink: #163025; --action-hover: #e1ffa0;
+    --accent-soft: #2b4226;
+    --success: #b5e2bd; --success-bg: #203f2a;
+    --warning: #f0d292; --warning-bg: #40341d;
+    --danger: #ffb7bb; --danger-bg: #42262a;
+    --info: #b9ddeb; --info-bg: #1b3640;
+    --focus: #d4f287; --control-shadow: 0 0 0 4px #d4f28722;
+    --shadow: 0 18px 48px #00000030;
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f2f4ec' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+html[data-theme="dark"] .platform-site {
+  color-scheme: dark;
+  --ink: #f2f4ec; --muted: #b6c7bc; --paper: #0c1815;
+  --surface: #152720; --surface-soft: #22392c; --line: #385247;
+  --control-line: #789783; --brand: #c0e888; --brand-dark: #d4f287;
+  --action-bg: #d4f287; --action-ink: #163025; --action-hover: #e1ffa0;
+  --accent-soft: #2b4226;
+  --success: #b5e2bd; --success-bg: #203f2a;
+  --warning: #f0d292; --warning-bg: #40341d;
+  --danger: #ffb7bb; --danger-bg: #42262a;
+  --info: #b9ddeb; --info-bg: #1b3640;
+  --focus: #d4f287; --control-shadow: 0 0 0 4px #d4f28722;
+  --shadow: 0 18px 48px #00000030;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f2f4ec' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+}

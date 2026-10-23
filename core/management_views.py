@@ -79,9 +79,11 @@ def cell(request, obj, path):
         obj = getattr(obj, part)
     value = obj
     kind = "text"
+    tone = str(value).lower()
     if path == "profile_picture":
         value = "Uploaded" if value else "Not uploaded"
     elif isinstance(value, bool):
+        tone = ("hidden" if value else "visible") if path == "is_hidden" else ("unread" if not value else "read") if path == "is_read" else "read"
         value = ("Hidden" if value else "Visible") if path == "is_hidden" else ("Yes" if value else "No")
         kind = "badge"
     elif isinstance(value, datetime):
@@ -99,7 +101,7 @@ def cell(request, obj, path):
         value = f"Wallet #{obj.pk}"
     if related and model_admin(related).has_view_permission(request):
         url = reverse("management:detail", args=[related.key, obj.pk])
-    return {"label": label(path), "value": str(value), "kind": kind, "url": url}
+    return {"label": label(path), "value": str(value), "kind": kind, "tone": tone, "url": url}
 
 
 def row(request, section, obj):

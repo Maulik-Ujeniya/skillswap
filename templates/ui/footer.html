@@ -1,0 +1,10 @@
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div><a class="brand" href="{% url 'core:home' %}"><span class="brand-mark" aria-hidden="true">⇄</span>SkillSwap<span class="brand-dot" aria-hidden="true">.</span></a><p class="footer-copy">A little give. A lot to gain.<br>A world of knowledge, shared.</p></div>
+      <nav class="footer-column" aria-label="Discover SkillSwap"><span class="footer-label">Follow your curiosity</span><a href="{% url 'skills:list' %}">Explore Skills <span aria-hidden="true">↗</span></a><a href="{% url 'core:home' %}#how-it-works">How it works <span aria-hidden="true">↗</span></a></nav>
+      <nav class="footer-column" aria-label="Your SkillSwap space"><span class="footer-label">{% if user.is_authenticated %}Your space{% else %}Make a connection{% endif %}</span>{% if user.is_authenticated %}<a href="{% url 'accounts:dashboard' %}">Your dashboard <span aria-hidden="true">↗</span></a><a href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; history <span aria-hidden="true">↗</span></a>{% else %}<a href="{% url 'accounts:register' %}">Join SkillSwap <span aria-hidden="true">↗</span></a><a href="{% url 'accounts:login' %}">Login <span aria-hidden="true">↗</span></a>{% endif %}</nav>
+    </div>
+    <div class="footer-bottom"><span>© {% now 'Y' %} SkillSwap</span><span>Built on shared knowledge. No money exchanged.</span><a href="#main-content">Back to top <span aria-hidden="true">↑</span></a></div>
+  </div>
+</footer>

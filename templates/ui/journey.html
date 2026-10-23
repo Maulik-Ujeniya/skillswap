@@ -1,0 +1,6 @@
+<nav class="journey-nav" aria-label="Barter journey">
+  <a data-step="01" href="{% url 'barters:my_requests' %}#barter-{{ barter.pk }}">Request</a>
+  <a data-step="02" {% if journey_step == 'chat' %}aria-current="page"{% endif %} href="{% url 'barters:chat' barter.pk %}">Chat</a>
+  <a data-step="03" {% if journey_step == 'sessions' %}aria-current="page"{% endif %} href="{% url 'barters:sessions' barter.pk %}">Sessions &amp; completion</a>
+  <a data-step="04" href="{% url 'credits:wallet' %}#transaction-history">Credits &amp; history</a>
+</nav>

@@ -14,9 +14,9 @@
     {% if user.pk == member.pk %}<a class="ms-3" href="{% url 'accounts:profile' %}">Your private profile</a>{% endif %}
   </div>
   {% for review in page_obj %}
-    <article class="dashboard-card listing-copy mb-3">
-      <h3 class="h5"><a href="{% url 'reviews:profile' review.reviewer_id %}">{{ review.reviewer.username }}</a></h3>
-      <p><span aria-hidden="true">{% for star in '12345' %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span> {{ review.rating }} / 5 stars</p>
+    <article class="dashboard-card review-card listing-copy mb-3">
+      <h3 class="h5">{% if review.reviewer.is_active %}<a href="{% url 'reviews:profile' review.reviewer_id %}">{{ review.reviewer.username }}</a>{% else %}{{ review.reviewer.username }}{% endif %}</h3>
+      <p><span class="review-stars" aria-hidden="true">{% for star in '12345' %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span> {{ review.rating }} / 5 stars</p>
       {% if review.text %}{{ review.text|linebreaks }}{% else %}<p class="text-muted">Rating only.</p>{% endif %}
       <p class="small text-muted">{{ review.created_at|date:'j M Y' }}</p>
     </article>
