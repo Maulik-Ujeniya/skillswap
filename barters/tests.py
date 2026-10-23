@@ -350,7 +350,7 @@ class BarterPageTests(BarterFixtures, TestCase):
         self.assertNotContains(self.client.get(self.offered.get_absolute_url()), 'href="' + reverse("barters:create", args=[self.offered.pk]) + '"')
         self.assertContains(self.client.get(reverse("accounts:dashboard")), 'href="' + reverse("barters:my_requests") + '"')
 
-    def test_admin_is_participant_scoped_and_read_only(self):
+    def test_admin_has_global_authorized_visibility_and_is_read_only(self):
         barter = self.make_request()
         self.sender.is_staff = self.sender.is_superuser = True
         self.sender.save()
@@ -363,7 +363,7 @@ class BarterPageTests(BarterFixtures, TestCase):
         self.assertEqual(self.client.post(reverse("admin:barters_barterrequest_delete", args=[barter.pk]), {"post": "yes"}).status_code, 403)
         self.client.force_login(self.stranger)
         response = self.client.get(reverse("admin:barters_barterrequest_changelist"))
-        self.assertEqual(response.context["cl"].result_count, 0)
+        self.assertEqual(response.context["cl"].result_count, 1)
         barter.refresh_from_db()
         self.assertEqual(barter.status, "pending")
 

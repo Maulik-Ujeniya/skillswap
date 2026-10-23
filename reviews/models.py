@@ -7,6 +7,8 @@ from django.db.models import F, Q
 
 class ReviewQuerySet(models.QuerySet):
     def update(self, **kwargs):
+        if set(kwargs) == {"is_hidden"} and type(kwargs["is_hidden"]) is bool:
+            return super().update(**kwargs)
         raise ValidationError("Submitted reviews cannot be edited.")
 
     def delete(self):
@@ -27,6 +29,7 @@ class Review(models.Model):
     rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     text = models.TextField(blank=True, max_length=2000, validators=[MaxLengthValidator(2000)])
     created_at = models.DateTimeField(auto_now_add=True)
+    is_hidden = models.BooleanField(default=False, db_default=False, help_text="Hidden reviews do not contribute to public ratings.")
 
     objects = ReviewQuerySet.as_manager()
 

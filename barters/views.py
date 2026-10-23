@@ -28,7 +28,7 @@ def my_requests(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def request_create(request, skill_id):
-    listing = get_object_or_404(SkillListing.objects.select_related("owner"), pk=skill_id)
+    listing = get_object_or_404(SkillListing.objects.select_related("owner"), pk=skill_id, is_hidden=False)
     if listing.owner_id == request.user.pk:
         raise PermissionDenied("You cannot request your own skill.")
     form = BarterRequestForm(request.POST if request.method == "POST" else None, sender=request.user)

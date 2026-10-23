@@ -13,7 +13,7 @@ from .models import SkillListing
 def skill_list(request):
     search_form = SkillSearchForm(request.GET)
     valid = search_form.is_valid()
-    listings = SkillListing.objects.select_related("owner").order_by("-created_at", "-pk")
+    listings = SkillListing.objects.filter(is_hidden=False).select_related("owner").order_by("-created_at", "-pk")
     if valid:
         keyword = search_form.cleaned_data["q"]
         if keyword:
@@ -41,7 +41,10 @@ def my_skills(request):
 
 @require_GET
 def skill_detail(request, pk):
-    listing = get_object_or_404(SkillListing.objects.select_related("owner"), pk=pk)
+    visible = Q(is_hidden=False)
+    if request.user.is_authenticated:
+        visible |= Q(owner=request.user)
+    listing = get_object_or_404(SkillListing.objects.select_related("owner").filter(visible), pk=pk)
     return render(request, "skills/skill_detail.html", {"listing": listing})
 
 

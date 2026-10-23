@@ -1,0 +1,7 @@
+{% extends 'admin/change_form.html' %}
+{% block after_related_objects %}
+  {{ block.super }}
+  {% if account_activity_links %}
+    <fieldset class="module aligned"><h2>Related activity</h2><div class="form-row">{{ account_activity_links }}</div></fieldset>
+  {% endif %}
+{% endblock %}
