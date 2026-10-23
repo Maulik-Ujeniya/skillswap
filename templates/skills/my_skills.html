@@ -1,15 +1,22 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}My skills — SkillSwap{% endblock %}
+{% block page_class %} skill-management-screen{% endblock %}
+{% block page_styles %}<link href="{% static 'css/skill-management.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  {% url 'skills:add' as add_skill_url %}{% include 'ui/page_header.html' with eyebrow='What you bring to the community' title='My skills' introduction='Your knowledge is worth sharing. Keep your skills and availability up to date.' action_url=add_skill_url action_label='Add Skill' %}
-  <div class="row g-4">
-    {% for listing in listings %}
-      {% include 'skills/_listing_card.html' %}
-    {% empty %}
-      <div class="col-12">{% include 'ui/empty_state.html' with heading='Your knowledge is worth sharing.' description='You haven’t added any skills yet.' action_url=add_skill_url action_label='Add your first skill' %}</div>
+<section class="container sm-shell" aria-labelledby="my-skills-heading">
+  {% with skill_total=listings|length %}
+  <div class="sm-overview">
+    <header class="sm-hero"><div class="sm-hero-copy"><p class="eyebrow">Your personal skill collection</p><h1 id="my-skills-heading">My skills.<br><span>Made to be shared.</span></h1><p>What you know could be someone’s next big step. Give your skills a home, keep them current, and make room for new connections.</p><div class="sm-hero-actions"><a class="btn sm-lime-button" href="{% url 'skills:add' %}">Add Skill {% include 'ui/icon.html' with name='arrow' %}</a><a class="btn sm-forest-outline" href="{% url 'skills:list' %}">Explore Skills</a></div></div><div class="sm-share-art" aria-hidden="true"><div class="sm-art-sheet sm-art-sheet-back"></div><div class="sm-art-sheet sm-art-sheet-front"><span>✳</span><span>Share your<br>know-how.</span><span>↗</span></div><span class="sm-art-orbit">⇄</span></div></header>
+    <aside class="sm-collection" aria-labelledby="collection-heading"><div class="sm-collection-top"><h2 id="collection-heading">Your collection</h2>{% include 'ui/icon.html' with name='skills' %}</div><p class="sm-collection-count" aria-hidden="true">{{ skill_total }}<span>skill{{ skill_total|pluralize }} listed</span></p><p class="visually-hidden">You have {{ skill_total }} skill{{ skill_total|pluralize }} in your collection.</p><p class="sm-collection-note">Your listings, in one place.<br>Hidden skills stay in your collection but do not appear in public discovery.</p><span class="sm-collection-tag">Only your listings</span></aside>
+  </div>
+  <div class="sm-section-heading"><div><p class="eyebrow">A little upkeep. More possibility.</p><h2>Your skills, at a glance<span>.</span></h2></div><span class="ui-chip">{% include 'ui/icon.html' with name='sessions' %} Newest first</span></div>
+  <div class="sm-owned-grid">
+    {% for listing in listings %}{% include 'skills/_listing_card.html' with management_card=True %}{% empty %}
+    <div class="sm-empty"><div class="sm-empty-art" aria-hidden="true"><span>✳</span><span>↗</span></div><div><p class="eyebrow">Every skill starts somewhere</p><h2>Your knowledge<br>belongs here.</h2><p>You haven’t added any skills yet. From everyday know-how to something you’ve practised for years, someone could learn from you.</p><div class="sm-empty-actions"><a class="btn btn-primary" href="{% url 'skills:add' %}">Add your first skill {% include 'ui/icon.html' with name='arrow' %}</a><a class="btn btn-outline-primary" href="{% url 'skills:list' %}">Find inspiration</a></div></div></div>
     {% endfor %}
   </div>
-  <p class="mt-4"><a href="{% url 'accounts:dashboard' %}">Back to dashboard</a></p>
+  <nav class="sm-workspace-footer" aria-label="Your workspace"><p>{% include 'ui/icon.html' with name='profile' %} A space for the skills only you can share.</p><a class="btn btn-outline-primary" href="{% url 'accounts:dashboard' %}">Back to dashboard {% include 'ui/icon.html' with name='arrow' %}</a></nav>
+  {% endwith %}
 </section>
 {% endblock %}

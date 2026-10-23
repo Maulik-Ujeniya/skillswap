@@ -1,19 +1,24 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{% if listing %}Edit{% else %}Add{% endif %} skill — SkillSwap{% endblock %}
+{% block page_class %} skill-management-screen skill-editor-screen{% endblock %}
+{% block page_styles %}<link href="{% static 'css/skill-management.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  <div class="profile-form-card dashboard-card mx-auto">
-    <p class="eyebrow">Share what you know</p>
-    <h1 class="auth-title">{% if listing %}Edit Skill{% else %}Add Skill{% endif %}</h1>
-    <p class="text-muted">Tell the community what you can share or teach. All fields are required.</p>
-    <form method="post">
+<section class="container sm-shell se-shell" aria-labelledby="skill-editor-heading">
+  {% url 'skills:my_skills' as my_skills_url %}{% if listing %}{% include 'ui/breadcrumbs.html' with back_url=my_skills_url back_label='My Skills' current='Edit Skill' %}{% else %}{% include 'ui/breadcrumbs.html' with back_url=my_skills_url back_label='My Skills' current='Add Skill' %}{% endif %}
+  <header class="se-page-heading"><div><p class="eyebrow">The SkillSwap skill studio</p><h1 id="skill-editor-heading">{% if listing %}Refine what you share<span>.</span>{% else %}Good knowledge.<br>A great place to start<span>.</span>{% endif %}</h1><p>{% if listing %}Keep your skill as current as your curiosity. Update the details that help someone take their next step.{% else %}Turn something you know into something someone can learn. Tell the community what you can share or teach.{% endif %}</p></div><span class="ui-chip">{% include 'ui/icon.html' with name='skills' %} {% if listing %}Edit Skill{% else %}Add Skill{% endif %}</span></header>
+  <div class="se-layout">
+    <form method="post" class="se-form" aria-label="{% if listing %}Edit Skill{% else %}Add Skill{% endif %}">
       {% csrf_token %}
-      {% include 'ui/form_fields.html' %}
-      <div class="d-flex flex-wrap align-items-center gap-3">
-        <button type="submit" class="btn btn-primary">{% if listing %}Save changes{% else %}Add Skill{% endif %}</button>
-        <a href="{% if listing %}{{ listing.get_absolute_url }}{% else %}{% url 'skills:my_skills' %}{% endif %}">Cancel</a>
-      </div>
+      <p class="se-required-note">All fields are required. Your skill stays linked to your account.</p>
+      {% if form.errors %}<div class="form-error-summary se-error-summary" role="alert" tabindex="-1"><h2 class="h6">Please check the details below.</h2>{{ form.non_field_errors }}<ul>{% for field in form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors.0 }}</a></li>{% endif %}{% endfor %}</ul></div>{% endif %}
+      <fieldset class="se-field-group"><legend><span>01</span>The essentials</legend><p>Give your skill a clear name and a place to belong.</p><div class="se-essentials">{% include 'ui/field.html' with field=form.title %}{% include 'ui/field.html' with field=form.category %}</div></fieldset>
+      <fieldset class="se-field-group"><legend><span>02</span>Tell the story</legend><p>What can you help someone learn? Share the approach, starting point and possibilities.</p>{% include 'ui/field.html' with field=form.description %}</fieldset>
+      <fieldset class="se-field-group"><legend><span>03</span>Set expectations</legend><p>Choose the proficiency you bring and how available you are.</p><div class="se-field-pair">{% include 'ui/field.html' with field=form.proficiency_level %}{% include 'ui/field.html' with field=form.availability_status %}</div></fieldset>
+      {% if listing.is_hidden %}<div class="se-moderation-note" role="note">{% include 'ui/badge.html' with value='hidden' label='Hidden by moderation' %}<p>Editing this skill does not restore its public visibility.</p></div>{% endif %}
+      <div class="se-form-actions"><p>{% if listing %}Ready to refresh your listing?{% else %}Ready to share what you know?{% endif %}</p><div><button type="submit" class="btn btn-primary">{% if listing %}Save changes{% else %}Add Skill{% endif %} {% include 'ui/icon.html' with name='arrow' %}</button><a class="btn btn-outline-primary" href="{% if listing %}{{ listing.get_absolute_url }}{% else %}{% url 'skills:my_skills' %}{% endif %}">Cancel</a></div></div>
     </form>
+    <aside class="se-guide" aria-labelledby="skill-guide-heading"><div class="se-guide-top"><span>Small details. Better connections.</span><span aria-hidden="true">↗</span></div><div class="se-guide-art" aria-hidden="true"><span>✳</span><span>Share what<br>makes you, you.</span></div><h2 id="skill-guide-heading">Make your<br>know-how count.</h2><p>You don’t need to know everything. Just be clear about what you can share.</p><ol class="se-guide-tips"><li><strong>Be specific.</strong><span>A clear title helps the right person find you.</span></li><li><strong>Paint a useful picture.</strong><span>Explain what a learner could try and what to expect.</span></li><li><strong>Keep it current.</strong><span>Update your availability when your schedule changes.</span></li></ol>{% if listing %}<div class="se-current-listing"><span>Current listing</span><strong>{{ listing.title }}</strong><span>{{ listing.get_category_display }} · {{ listing.get_proficiency_level_display }}</span></div>{% else %}<div class="se-guide-note">Your skill, your voice.<br>Use real details about what you can teach.</div>{% endif %}</aside>
   </div>
 </section>
 {% endblock %}
