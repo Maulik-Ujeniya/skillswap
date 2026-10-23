@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 500" fill="none">
+  <defs><radialGradient id="g"><stop stop-color="#54946b" stop-opacity=".42"/><stop offset="1" stop-color="#54946b" stop-opacity="0"/></radialGradient><linearGradient id="r" x1="160" y1="130" x2="440" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#d4f287"/><stop offset="1" stop-color="#82b765"/></linearGradient></defs>
+  <circle cx="280" cy="250" r="245" fill="url(#g)"/>
+  <g stroke="#8db49b" stroke-opacity=".18"><circle cx="280" cy="250" r="198"/><circle cx="280" cy="250" r="233"/><path d="M0 250h560M280 0v500" stroke-dasharray="3 8"/></g>
+  <ellipse cx="280" cy="250" rx="148" ry="98" transform="rotate(-36 280 250)" stroke="url(#r)" stroke-width="44"/>
+  <ellipse cx="280" cy="250" rx="148" ry="98" transform="rotate(36 280 250)" stroke="#eac4a7" stroke-width="42"/>
+  <path d="M187 322c-57-25-83-66-61-96 26-35 108-31 184 11" stroke="url(#r)" stroke-width="44"/>
+  <path d="m303 207 28 36-44 9" fill="#c9ea8b"/>
+  <path d="m371 178 15 37-40-5" fill="#eac4a7"/>
+  <g fill="#d4f287"><path d="m461 101 4 15 15 4-15 4-4 15-4-15-15-4 15-4z"/><circle cx="98" cy="333" r="5"/><circle cx="434" cy="381" r="3"/></g>
+  <g stroke="#b2ccbb" stroke-width="1.5"><path d="m95 161 10 10m0-10-10 10M438 312h14m-7-7v14"/><circle cx="161" cy="401" r="7"/></g>
+</svg>

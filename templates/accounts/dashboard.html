@@ -1,91 +1,59 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Your dashboard — SkillSwap{% endblock %}
+{% block page_class %} dashboard-screen dashboard-redesign{% endblock %}
+{% block page_styles %}<link href="{% static 'css/member.css' %}" rel="stylesheet"><link href="{% static 'css/dashboard.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  <div class="dashboard-card mb-4">
-    <p class="eyebrow">Your SkillSwap dashboard</p>
-    <h1 class="auth-title">Hello, {{ user.username }}.</h1>
-    <p class="hero-description">See your activity and take the next step in your skill exchange.</p>
-    <div class="d-flex flex-wrap align-items-center gap-3">
-      <a class="btn btn-primary" href="{% url 'skills:list' %}">Explore Skills</a>
-      <a class="btn btn-outline-primary" href="{% url 'skills:add' %}">Add Skill</a>
-    </div>
-  </div>
-
-  <div class="row g-4 mb-4">
-    <section class="col-12 col-md-6 col-xl-4" aria-labelledby="dashboard-skills">
-      <div class="dashboard-card h-100">
-        <h2 id="dashboard-skills" class="h4">My Skills</h2>
-        <p class="h3">{{ skill_count }} skill{{ skill_count|pluralize }}</p>
-        {% if skill_count %}<p>Keep your listings and availability up to date.</p>
-        {% else %}<p>You haven't listed a skill yet. Add one to share what you know.</p>{% endif %}
-        <a href="{% url 'skills:my_skills' %}">Manage My Skills</a>
-      </div>
+<section class="container member-dashboard" aria-label="Your SkillSwap dashboard">
+  <div class="db-page-label"><p class="eyebrow">Your space to share &amp; grow</p><span class="ui-chip">{% include 'ui/icon.html' with name='dashboard' %} Your overview</span></div>
+  <div class="db-bento">
+    <section class="db-hero db-panel" aria-labelledby="db-welcome">
+      <div class="db-hero-copy"><h1 id="db-welcome">Hello, {{ user.username }}.</h1><p class="db-headline">Share a little.<br><span>Discover a lot.</span></p><p class="db-intro">Your next great skill starts with a connection. Make a little room for possibility.</p>
+      <div class="db-hero-actions"><a class="btn btn-primary" href="{% url 'skills:list' %}">Explore Skills</a><a class="btn btn-outline-primary" href="{% url 'skills:add' %}">Add Skill</a></div></div>
+      <div class="db-exchange" aria-hidden="true"><div class="db-orbit"></div><div class="db-exchange-node db-teach"><span>↗</span>Teach</div><div class="db-exchange-center">✳</div><div class="db-exchange-node db-learn"><span>↙</span>Learn</div><span class="db-exchange-note">Good things go both ways.</span></div>
     </section>
-    <section class="col-12 col-md-6 col-xl-4" aria-labelledby="dashboard-requests">
-      <div class="dashboard-card h-100">
-        <h2 id="dashboard-requests" class="h4">Barter Requests</h2>
-        <dl>
-          <dt>Incoming</dt><dd>{{ barter_counts.incoming }} total · <strong>{{ barter_counts.incoming_pending }} pending</strong></dd>
-          <dt>Outgoing</dt><dd>{{ barter_counts.outgoing }} total · <strong>{{ barter_counts.outgoing_pending }} pending</strong></dd>
-        </dl>
-        {% if barter_counts.incoming_pending %}<p>Next: review your pending incoming requests and accept or reject them.</p>
-        {% elif barter_counts.outgoing_pending %}<p>Waiting for the other participants to respond to your outgoing requests.</p>
-        {% elif not barter_counts.incoming and not barter_counts.outgoing %}<p>No barter requests yet. Explore Skills to find something you'd like to learn.</p>
-        {% else %}<p>No pending requests. Explore skills, or open an accepted barter to chat, schedule or complete a session.</p>{% endif %}
-        <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>
+    <section class="db-wallet db-panel" aria-labelledby="dashboard-wallet">
+      <div class="db-panel-top"><h2 id="dashboard-wallet">Time Credits</h2>{% include 'ui/icon.html' with name='wallet' %}</div>
+      <p class="db-wallet-title">Your time.<br>Your currency.</p>
+      <div class="db-wallet-orb">
+      {% if wallet_balance != None %}
+        <p class="db-balance" aria-hidden="true">{{ wallet_balance }} <span>credits</span></p><p class="visually-hidden">Your wallet: {{ wallet_balance }} credits</p>
+        {% if wallet_balance == 0 %}<p>Your balance is zero. Earn credits by providing a session and completing the existing confirmation workflow.</p>{% else %}<p>One completed hour transfers 1 credit from learner to provider after both confirm completion.</p>{% endif %}
+      {% else %}<p class="wallet-unavailable">Your wallet is unavailable. Please contact the site administrator.</p>{% endif %}
       </div>
+      <div class="db-wallet-bottom"><span class="db-wallet-rate">01 hour shared = 01 credit</span><a class="btn db-wallet-button" href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history {% include 'ui/icon.html' with name='arrow' %}</a></div>
     </section>
-    <section class="col-12 col-md-6 col-xl-4" aria-labelledby="dashboard-wallet">
-      <div class="dashboard-card h-100">
-        <h2 id="dashboard-wallet" class="h4">Time Credits</h2>
-        {% if wallet_balance != None %}
-          <p class="h3">Your wallet: {{ wallet_balance }} credits</p>
-          {% if wallet_balance == 0 %}<p>Your balance is zero. Earn credits by providing a session and completing the existing confirmation workflow.</p>
-          {% else %}<p>One completed hour transfers 1 credit from learner to provider after both confirm completion.</p>{% endif %}
-        {% else %}<p>Your wallet is unavailable. Please contact the site administrator.</p>{% endif %}
-        <a href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a>
-      </div>
+    <section class="db-requests db-panel" aria-labelledby="dashboard-requests">
+      <div class="db-panel-top"><h2 id="dashboard-requests">Barter Requests</h2><span class="db-small-icon">{% include 'ui/icon.html' with name='requests' %}</span></div>
+      <dl class="db-request-ledger"><div><dt><span aria-hidden="true">↙</span> Incoming</dt><dd><strong>{{ barter_counts.incoming }}</strong><span>{{ barter_counts.incoming_pending }} pending</span></dd></div><div><dt><span aria-hidden="true">↗</span> Outgoing</dt><dd><strong>{{ barter_counts.outgoing }}</strong><span>{{ barter_counts.outgoing_pending }} pending</span></dd></div></dl>
+      {% if barter_counts.incoming_pending %}<p><span class="status-badge status--pending">Action available</span> Next: review your pending incoming requests and accept or reject them.</p>{% elif barter_counts.outgoing_pending %}<p>Waiting for the other participants to respond to your outgoing requests.</p>{% elif not barter_counts.incoming and not barter_counts.outgoing %}<p>No barter requests yet. Explore Skills to find something you'd like to learn.</p>{% else %}<p>No pending requests. Explore skills, or open an accepted barter to chat, schedule or complete a session.</p>{% endif %}
+      <a class="btn btn-outline-primary" href="{% url 'barters:my_requests' %}">My Barter Requests {% include 'ui/icon.html' with name='arrow' %}</a>
     </section>
-    <section class="col-12 col-md-6 col-xl-4" aria-labelledby="dashboard-notifications">
-      <div class="dashboard-card h-100">
-        <h2 id="dashboard-notifications" class="h4">Notifications</h2>
-        <p class="h3">{{ notification_unread_count }} unread</p>
-        {% if notification_unread_count %}<p>Check your unread updates from your barter partners.</p>
-        {% else %}<p>You're all caught up. No unread notifications.</p>{% endif %}
-        <a href="{% url 'notifications:inbox' %}">View Notifications</a>
-      </div>
-    </section>
-    <section class="col-12 col-xl-8" aria-labelledby="dashboard-sessions">
-      <div class="dashboard-card h-100">
-        <h2 id="dashboard-sessions" class="h4">Upcoming confirmed sessions</h2>
-        <p>{{ upcoming_session_count }} upcoming confirmed session{{ upcoming_session_count|pluralize }}.</p>
-        {% if upcoming_sessions %}
-          <p class="small text-muted">Showing the next {{ upcoming_sessions|length }} of {{ upcoming_session_count }}. Times are shown in {{ time_zone }}.</p>
-          <ul class="list-unstyled mb-0">
-            {% for session in upcoming_sessions %}
-              <li class="listing-copy border-top pt-3 mb-3">
-                <h3 class="h5">{{ session.skill_title|default:session.barter_request.requested_skill.title }}</h3>
-                <p class="mb-1"><time datetime="{{ session.scheduled_for|date:'c' }}">{{ session.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}
-                  · With {% if user.pk == session.barter_request.sender_id %}{{ session.barter_request.recipient.username }}{% else %}{{ session.barter_request.sender.username }}{% endif %}</p>
-                {% if session.has_credit_terms %}<p class="small">Duration: {{ session.duration_hours }} hour{{ session.duration_hours|pluralize }}. Completion is available after the scheduled end time.</p>
-                {% elif session.duration_hours %}<p class="small">This session's credit terms are no longer complete. Open its workflow for guidance.</p>
-                {% else %}<p class="small">This older session has no duration or credit terms recorded. Open its workflow for guidance.</p>{% endif %}
-                <a href="{% url 'barters:sessions' session.barter_request_id %}#session-{{ session.pk }}">Open session workflow</a>
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}<p>No upcoming confirmed sessions. Open an accepted barter to propose a time, or check whether a proposal is waiting for the other participant.</p>{% endif %}
-        <p class="small text-muted">Pending proposals, sessions already started and completed sessions are available through My Barter Requests.</p>
-        <a href="{% url 'barters:my_requests' %}">Find all your session workflows</a>
-      </div>
+    <section class="db-skills db-panel" aria-labelledby="dashboard-skills">
+      <div class="db-panel-top"><h2 id="dashboard-skills">My Skills</h2>{% include 'ui/icon.html' with name='skills' %}</div><p class="db-skill-count">{{ skill_count }} <span>skill{{ skill_count|pluralize }}</span></p>
+      {% if skill_count %}<p>Keep your listings and availability up to date.</p>{% else %}<p>You haven't listed a skill yet. Add one to share what you know.</p>{% endif %}
+      <a class="btn db-skills-button" href="{% url 'skills:my_skills' %}">Manage My Skills {% include 'ui/icon.html' with name='arrow' %}</a>
     </section>
   </div>
-
-  <div class="dashboard-card d-flex flex-wrap align-items-center gap-3">
-    <a href="{% url 'accounts:profile' %}">View Profile</a>
-    <a href="{% url 'accounts:profile_edit' %}">Edit Profile</a>
-    <a href="{% url 'core:home' %}">Explore how SkillSwap works</a>
-  </div>
+  <section class="db-notifications" aria-labelledby="dashboard-notifications"><span class="db-notification-icon">{% include 'ui/icon.html' with name='notifications' %}</span><div><h2 id="dashboard-notifications">Notifications <span>{{ notification_unread_count }} unread</span></h2>
+      {% if notification_unread_count %}<p>Check your unread updates from your barter partners.</p>{% else %}<p>You're all caught up. No unread notifications.</p>{% endif %}
+  </div><a class="btn btn-outline-primary" href="{% url 'notifications:inbox' %}">View Notifications {% include 'ui/icon.html' with name='arrow' %}</a></section>
+  <section class="db-agenda" aria-labelledby="dashboard-sessions"><div class="db-agenda-intro"><p class="eyebrow">Make space to grow</p><h2 id="dashboard-sessions">On your<br> horizon<span>.</span></h2><p class="session-count">{{ upcoming_session_count }} upcoming confirmed session{{ upcoming_session_count|pluralize }}.</p><p class="db-agenda-guidance">Pending proposals, sessions already started and completed sessions are available through My Barter Requests.</p><a class="btn btn-outline-primary" href="{% url 'barters:my_requests' %}">Find all your session workflows {% include 'ui/icon.html' with name='arrow' %}</a></div><div class="db-agenda-content">
+      {% if upcoming_sessions %}
+        <p class="small text-muted">Showing the next {{ upcoming_sessions|length }} of {{ upcoming_session_count }}. Times are shown in {{ time_zone }}.</p>
+        <ul class="db-session-list">
+          {% for session in upcoming_sessions %}
+          <li class="db-session">
+            <div class="db-session-date" aria-hidden="true"><span>{{ session.scheduled_for|date:'M' }}</span><strong>{{ session.scheduled_for|date:'d' }}</strong></div>
+            <div class="db-session-content"><h3>{{ session.skill_title|default:session.barter_request.requested_skill.title }}</h3><p><time datetime="{{ session.scheduled_for|date:'c' }}">{{ session.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }} · With {% if user.pk == session.barter_request.sender_id %}{{ session.barter_request.recipient.username }}{% else %}{{ session.barter_request.sender.username }}{% endif %}</p>
+              {% if session.has_credit_terms %}<p class="session-guidance">Duration: {{ session.duration_hours }} hour{{ session.duration_hours|pluralize }}. Completion is available after the scheduled end time.</p>{% elif session.duration_hours %}<p class="session-guidance">This session's credit terms are no longer complete. Open its workflow for guidance.</p>{% else %}<p class="session-guidance">This older session has no duration or credit terms recorded. Open its workflow for guidance.</p>{% endif %}
+              <a class="btn btn-outline-primary db-session-action" href="{% url 'barters:sessions' session.barter_request_id %}#session-{{ session.pk }}">Open session workflow {% include 'ui/icon.html' with name='arrow' %}</a>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}<div class="db-session-empty"><span aria-hidden="true">◷</span><h3>Make time for something new.</h3><p>No upcoming confirmed sessions. Open an accepted barter to propose a time, or check whether a proposal is waiting for the other participant.</p></div>{% endif %}
+  </div></section>
+  <aside class="db-profile" aria-labelledby="db-profile-heading"><span class="db-profile-avatar" aria-hidden="true">{{ user.username|first|upper }}</span><div><p class="eyebrow">Keep the possibilities open</p><h2 id="db-profile-heading">Make yourself easy to discover.</h2><p>Share what you know. Find your next connection.</p></div><nav aria-label="Your next steps"><a class="btn btn-primary" href="{% url 'accounts:profile_edit' %}">Edit Profile</a><a class="btn btn-outline-primary" href="{% url 'accounts:profile' %}">View Profile</a><a class="db-text-link" href="{% url 'core:home' %}">Explore how SkillSwap works {% include 'ui/icon.html' with name='arrow' %}</a></nav></aside>
 </section>
 {% endblock %}

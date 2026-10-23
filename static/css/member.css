@@ -1,0 +1,138 @@
+/* Only Login, Register and the member dashboard load this presentation layer. */
+.platform-site.auth-screen .auth-experience { padding-block: 48px 64px; }
+.platform-site.auth-screen .auth-layout { max-width: 1280px; grid-template-columns: minmax(0,1.08fr) minmax(0,1fr); gap: clamp(32px,5vw,80px); align-items: stretch; }
+.platform-site.auth-screen .auth-card { max-width: 480px; padding: 28px 12px; border: 0; box-shadow: none; background: transparent; align-self: center; }
+.platform-site.auth-screen .auth-form-symbol { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; border: 1px solid var(--line); color: var(--brand); background: var(--surface); font-size: 29px; margin-bottom: 24px; }
+.platform-site.auth-screen .auth-card > .eyebrow { font-size: 9px; letter-spacing: 1.6px; color: var(--muted); margin-bottom: 14px; }
+.platform-site.auth-screen .auth-title { font-size: clamp(34px,3.4vw,48px); line-height: 1.1; letter-spacing: -.06em; margin: 0 0 16px; }
+.platform-site.auth-screen .auth-card > p.text-muted { font-size: 14px; line-height: 1.8; margin-bottom: 30px; max-width: 380px; }
+.platform-site.auth-screen .auth-card form { text-align: left; }
+.platform-site.auth-screen .auth-card .form-field { margin-bottom: 22px !important; }
+.platform-site.auth-screen .auth-card .form-label { margin-bottom: 8px; }
+.platform-site.auth-screen .auth-card .form-text { font-size: 11px; }
+.platform-site.auth-screen .auth-card .form-text li { margin-block: 3px; }
+.platform-site.auth-screen .auth-card .btn { min-height: 54px; justify-content: space-between; margin-top: 6px; padding-inline: 20px; }
+.platform-site.auth-screen .auth-alternative { text-align: center; font-size: 13px; color: var(--muted); margin: 28px 0 0; }
+.platform-site.auth-screen .auth-alternative a { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
+.platform-site.auth-screen .auth-story { --focus: #d4f287; position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: clamp(32px,4vw,56px); border: 1px solid #335c44; border-radius: 28px; min-height: 660px; color: var(--on-forest); background: radial-gradient(ellipse at 90% 60%,#41745445,transparent 65%),var(--forest); overflow: hidden; }
+.platform-site.auth-screen .auth-story > .ui-chip { color: #d9e8d4; border-color: #6c8e76; font-size: 10px; margin-bottom: 40px; }
+.platform-site.auth-screen .auth-story .eyebrow { color: #c7decd; font-size: 9px; letter-spacing: 1.6px; margin-bottom: 16px; }
+.platform-site.auth-screen .auth-story h2 { font-size: clamp(40px,4.2vw,64px); font-weight: 760; line-height: 1.04; letter-spacing: -.06em; max-width: none; margin-bottom: 24px; color: #f4f7ed; }
+.platform-site.auth-screen .auth-story h2 span { color: #d4f287; }
+.platform-site.auth-screen .auth-story p { max-width: 380px; font-size: 14px; line-height: 1.8; color: #c7decd; }
+.platform-site.auth-screen .auth-art { width: min(100%,360px); height: 230px; object-fit: cover; align-self: center; margin-block: -8px; }
+.platform-site.auth-screen .auth-story-note { display: flex; align-items: flex-start; gap: 12px; padding-top: 20px; border-top: 1px solid #60846a; width: 100%; }
+.platform-site.auth-screen .auth-note-check { color: #d4f287; }
+.platform-site.auth-screen .auth-note-check .ui-icon { width: 18px; height: 18px; }
+.platform-site.auth-screen .auth-story-note p { font-size: 11px; margin: 0; }
+.platform-site.dashboard-screen .member-dashboard { padding-block: 36px 64px; }
+.platform-site.dashboard-screen .dashboard-page-label { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.platform-site.dashboard-screen .dashboard-page-label .eyebrow { color: var(--muted); font-size: 10px; letter-spacing: 1.5px; margin: 0; }
+.platform-site.dashboard-screen .dashboard-top-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap: 22px; }
+.platform-site.dashboard-screen .dashboard-welcome { --focus: #d4f287; position: relative; isolation: isolate; overflow: hidden; min-height: 330px; border-color: #335c44; background: var(--forest); color: var(--on-forest); padding: 40px; }
+.platform-site.dashboard-screen .dashboard-welcome > .eyebrow { color: #c7decd; font-size: 10px; letter-spacing: 1.5px; margin-bottom: 20px; }
+.platform-site.dashboard-screen .dashboard-welcome h1 { font-size: clamp(34px,3.8vw,54px); font-weight: 750; letter-spacing: -.06em; line-height: 1.12; margin: 0 0 18px; max-width: 95%; }
+.platform-site.dashboard-screen .dashboard-welcome .hero-description { color: #c7decd; font-size: 15px; line-height: 1.8; max-width: 440px; margin-bottom: 26px; }
+.platform-site.dashboard-screen .dashboard-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.platform-site.dashboard-screen .dashboard-actions .btn-primary { --bs-btn-bg: #d4f287; --bs-btn-color: #163025; --bs-btn-border-color: #d4f287; --bs-btn-hover-bg: #e1ffa0; --bs-btn-hover-border-color: #e1ffa0; --bs-btn-hover-color: #163025; color: #163025; }
+.platform-site.dashboard-screen .dashboard-actions .btn-outline-primary { --bs-btn-bg: transparent; --bs-btn-color: #f4f7ed; --bs-btn-border-color: #83a08b; --bs-btn-hover-bg: #ffffff16; --bs-btn-hover-color: #f4f7ed; --bs-btn-hover-border-color: #c7decd; color: #f4f7ed; }
+.platform-site.dashboard-screen .dashboard-welcome-art { position: absolute; z-index: -1; right: -25px; bottom: -60px; font-size: 300px; line-height: 1; color: #d4f28712; transform: rotate(-15deg); }
+.platform-site.dashboard-screen .credit-card { --focus: #385623; display: flex; flex-direction: column; background: #d4f287; color: #193b27; padding: 28px; border-color: #bfd784; }
+.platform-site.dashboard-screen .credit-card .ui-card-top h2 { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -.4px; }
+.platform-site.dashboard-screen .credit-card .ui-icon-tile { background: #c0de76; color: #284927; width: 40px; height: 40px; }
+.platform-site.dashboard-screen .credit-value { font-size: 68px; line-height: 1; letter-spacing: -.065em; font-weight: 750; margin: 5px 0 20px; }
+.platform-site.dashboard-screen .credit-value > span { font-size: 17px; letter-spacing: -.4px; font-weight: 600; }
+.platform-site.dashboard-screen .credit-card > p:not(.credit-value):not(.visually-hidden) { font-size: 12px; line-height: 1.8; color: #435c31; flex: 1; margin-bottom: 20px; }
+.platform-site.dashboard-screen .credit-card .ui-action-link { font-size: 12px; color: #193b27; gap: 8px; border-top: 1px solid #a8c368; padding-top: 12px; }
+.platform-site.dashboard-screen .dashboard-section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin: 44px 0 24px; }
+.platform-site.dashboard-screen .dashboard-section-heading .eyebrow { color: var(--muted); font-size: 9px; letter-spacing: 1.5px; margin-bottom: 10px; }
+.platform-site.dashboard-screen .dashboard-section-heading h2 { font-size: clamp(28px,2.6vw,38px); line-height: 1.1; font-weight: 750; letter-spacing: -.055em; margin: 0; }
+.platform-site.dashboard-screen .dashboard-section-heading h2 > span { color: var(--brand); }
+.platform-site.dashboard-screen .dashboard-activity-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr); gap: 22px; }
+.platform-site.dashboard-screen .activity-card { display: flex; flex-direction: column; padding: 28px; }
+.platform-site.dashboard-screen .activity-card h2 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -.6px; }
+.platform-site.dashboard-screen .dashboard-stat { font-size: 36px; margin: 12px 0 18px; line-height: 1.15; letter-spacing: -.055em; }
+.platform-site.dashboard-screen .activity-card > p:not(.dashboard-stat) { font-size: 12px; line-height: 1.8; color: var(--muted); flex: 1; margin-bottom: 20px; }
+.platform-site.dashboard-screen .activity-card .ui-action-link { border-top: 1px solid var(--line); padding-top: 12px; }
+.platform-site.dashboard-screen .request-totals { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-block: 20px 16px; }
+.platform-site.dashboard-screen .request-totals > div { min-width: 0; }
+.platform-site.dashboard-screen .request-totals dt { font-size: 11px; margin-bottom: 7px; }
+.platform-site.dashboard-screen .request-totals dd { font-size: 12px; line-height: 1.8; margin: 0; }
+.platform-site.dashboard-screen .request-totals strong { display: block; color: var(--ink); font-size: 14px; font-weight: 700; }
+.platform-site.dashboard-screen .requests-overview .status-badge { display: table; margin-bottom: 8px; }
+.platform-site.dashboard-screen .dashboard-bottom-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap: 22px; align-items: start; margin-top: 24px; }
+.platform-site.dashboard-screen .dashboard-sessions { padding: 28px; }
+.platform-site.dashboard-screen .dashboard-sessions h2 { font-size: 23px; line-height: 1.2; letter-spacing: -.8px; margin-bottom: 10px; }
+.platform-site.dashboard-screen .session-count { color: var(--muted); font-size: 13px; }
+.platform-site.dashboard-screen .dashboard-session-list { list-style: none; padding: 0; margin-block: 20px 24px; }
+.platform-site.dashboard-screen .dashboard-session { display: grid; grid-template-columns: 60px minmax(0,1fr); gap: 20px; border-top: 1px solid var(--line); padding-block: 22px; }
+.platform-site.dashboard-screen .session-date { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 14px; align-self: start; text-align: center; padding: 10px 4px; }
+.platform-site.dashboard-screen .session-date > span { display: block; font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 650; letter-spacing: 1px; }
+.platform-site.dashboard-screen .session-date > strong { display: block; font-size: 26px; line-height: 1.1; letter-spacing: -.8px; font-weight: 700; margin-top: 3px; }
+.platform-site.dashboard-screen .session-content { min-width: 0; }
+.platform-site.dashboard-screen .session-content h3 { font-size: 17px; line-height: 1.4; letter-spacing: -.5px; margin-bottom: 8px; }
+.platform-site.dashboard-screen .session-content > p { font-size: 12px; line-height: 1.8; margin-bottom: 8px; }
+.platform-site.dashboard-screen .session-guidance { color: var(--muted); font-size: 11px; line-height: 1.8; }
+.platform-site.dashboard-screen .dashboard-sessions > .ui-action-link { width: 100%; border-top: 1px solid var(--line); padding-top: 12px; }
+.platform-site.dashboard-screen .dashboard-session-empty { padding: 28px 20px; text-align: center; background: var(--surface-soft); border: 1px dashed var(--line); border-radius: 16px; margin: 24px 0; }
+.platform-site.dashboard-screen .dashboard-session-empty > span { display: block; color: var(--brand); font-size: 46px; }
+.platform-site.dashboard-screen .dashboard-session-empty h3 { font-size: 20px; margin: 8px 0 12px; letter-spacing: -.6px; }
+.platform-site.dashboard-screen .dashboard-session-empty p { color: var(--muted); font-size: 12px; line-height: 1.8; max-width: 430px; margin: 0 auto; }
+.platform-site.dashboard-screen .dashboard-next { padding: 32px; }
+.platform-site.dashboard-screen .dashboard-next > .eyebrow { font-size: 9px; color: var(--muted); letter-spacing: 1.5px; margin: 24px 0 12px; }
+.platform-site.dashboard-screen .dashboard-next h2 { font-size: 30px; letter-spacing: -1.2px; line-height: 1.15; margin-bottom: 18px; }
+.platform-site.dashboard-screen .dashboard-next p:not(.eyebrow) { font-size: 13px; color: var(--muted); line-height: 1.8; }
+.platform-site.dashboard-screen .dashboard-next nav { display: flex; flex-direction: column; margin-top: 28px; }
+.platform-site.dashboard-screen .dashboard-next nav a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; min-height: 52px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 650; text-decoration: none; }
+.platform-site.dashboard-screen .dashboard-next nav a:hover { text-decoration: underline; }
+.platform-site.dashboard-screen .dashboard-next nav a .ui-icon { width: 18px; height: 18px; }
+@media (max-width: 991px) {
+  .platform-site.auth-screen .auth-layout { gap: 28px; }
+  .platform-site.auth-screen .auth-story { padding: 28px; }
+  .platform-site.auth-screen .auth-story h2 { font-size: 44px; }
+  .platform-site.auth-screen .auth-art { height: 200px; }
+  .platform-site.auth-screen .auth-card { padding-inline: 0; }
+  .platform-site.dashboard-screen .dashboard-top-grid { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 18px; }
+  .platform-site.dashboard-screen .dashboard-welcome { padding: 30px; }
+  .platform-site.dashboard-screen .dashboard-activity-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+  .platform-site.dashboard-screen .requests-overview { grid-row: span 2; grid-column: 2; }
+  .platform-site.dashboard-screen .dashboard-bottom-grid { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .platform-site.dashboard-screen .dashboard-next h2 br { display: none; }
+}
+@media (max-width: 767px) {
+  .platform-site.auth-screen .auth-experience { padding-block: 24px 40px; }
+  .platform-site.auth-screen .auth-layout { grid-template-columns: minmax(0,1fr); gap: 28px; }
+  .platform-site.auth-screen .auth-layout > .auth-card { grid-column: 1; grid-row: 1; max-width: 480px; padding: 12px 0; }
+  .platform-site.auth-screen .auth-layout > .auth-story { display: flex; grid-column: 1; grid-row: 2; min-height: 0; padding: 28px; }
+  .platform-site.auth-screen .auth-story > .ui-chip { margin-bottom: 28px; }
+  .platform-site.auth-screen .auth-story h2 { font-size: 42px; }
+  .platform-site.auth-screen .auth-story h2 br { display: none; }
+  .platform-site.auth-screen .auth-story .eyebrow { font-size: 8px; }
+  .platform-site.auth-screen .auth-story p { font-size: 13px; }
+  .platform-site.auth-screen .auth-art { display: none; }
+  .platform-site.auth-screen .auth-story-note { margin-top: 24px; }
+  .platform-site.auth-screen .auth-story-note p { font-size: 11px; }
+  .platform-site.auth-screen .auth-form-symbol { margin-bottom: 20px; }
+  .platform-site.dashboard-screen .member-dashboard { padding-block: 24px 40px; }
+  .platform-site.dashboard-screen .dashboard-page-label { align-items: flex-start; gap: 8px; }
+  .platform-site.dashboard-screen .dashboard-page-label .eyebrow { font-size: 8px; max-width: 150px; }
+  .platform-site.dashboard-screen .dashboard-page-label .ui-chip { font-size: 9px; padding-inline: 8px; }
+  .platform-site.dashboard-screen .dashboard-top-grid, .platform-site.dashboard-screen .dashboard-activity-grid { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .platform-site.dashboard-screen .requests-overview { grid-column: auto; grid-row: auto; }
+  .platform-site.dashboard-screen .dashboard-welcome { padding: 28px 24px; min-height: 320px; }
+  .platform-site.dashboard-screen .dashboard-welcome h1 { font-size: 36px; }
+  .platform-site.dashboard-screen .dashboard-welcome .hero-description { font-size: 13px; }
+  .platform-site.dashboard-screen .dashboard-actions { gap: 10px; }
+  .platform-site.dashboard-screen .dashboard-actions .btn { flex: 1; padding-inline: 14px; font-size: 13px; }
+  .platform-site.dashboard-screen .dashboard-section-heading { align-items: flex-start; flex-direction: column; gap: 10px; margin-top: 36px; }
+  .platform-site.dashboard-screen .dashboard-section-heading h2 { font-size: 31px; }
+  .platform-site.dashboard-screen .activity-card, .platform-site.dashboard-screen .dashboard-sessions, .platform-site.dashboard-screen .dashboard-next, .platform-site.dashboard-screen .credit-card { padding: 24px; }
+  .platform-site.dashboard-screen .dashboard-stat { font-size: 34px; }
+  .platform-site.dashboard-screen .dashboard-session { grid-template-columns: 48px minmax(0,1fr); gap: 14px; }
+  .platform-site.dashboard-screen .session-date { padding-block: 8px; }
+  .platform-site.dashboard-screen .session-date strong { font-size: 22px; }
+  .platform-site.dashboard-screen .session-content h3 { font-size: 16px; }
+  .platform-site.dashboard-screen .dashboard-sessions h2 { font-size: 22px; }
+  .platform-site.dashboard-screen .dashboard-session-empty { padding-inline: 14px; }
+  .platform-site.dashboard-screen .dashboard-next h2 { font-size: 30px; }
+}

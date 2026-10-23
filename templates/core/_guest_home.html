@@ -1,0 +1,37 @@
+{% load static %}
+<div class="home-wrap">
+  <section class="home-hero" aria-labelledby="home-heading">
+    <div class="home-hero-copy">
+      <p class="home-eyebrow"><span class="home-pulse" aria-hidden="true"></span> Different talents. Shared growth.</p>
+      <h1 id="home-heading">Give a skill.<br>Gain a world<br>of <span>possibility.</span></h1>
+      <p class="home-hero-description">What comes naturally to you could open a door for someone else. Exchange skills, share your time, and learn something new.</p>
+      <div class="home-hero-actions"><a class="home-button home-button-lime" href="{% url 'skills:list' %}">Explore Skills <span aria-hidden="true">↗</span></a><a class="home-button home-button-outline" href="{% url 'accounts:register' %}">Join SkillSwap <span aria-hidden="true">+</span></a></div>
+      <p class="home-hero-note"><span aria-hidden="true">✓</span> No money exchanged. Just knowledge and a little curiosity.</p>
+    </div>
+    <figure class="home-exchange" aria-label="Example exchange: share language lessons and learn web design">
+      <div class="home-exchange-label"><span aria-hidden="true">✳</span> A little give. A lot to gain.</div>
+      <img class="home-exchange-art" src="{% static 'img/home-exchange.svg' %}" width="560" height="500" alt="" fetchpriority="high">
+      <div class="home-example home-example-share"><span class="home-example-icon" aria-hidden="true">Aa</span><div><span class="home-example-label">You could share</span><strong>Language lessons</strong><span class="home-example-sub">A conversation worth having.</span></div><span class="home-example-arrow" aria-hidden="true">↗</span></div>
+      <div class="home-example home-example-learn"><span class="home-example-icon" aria-hidden="true">&lt;/&gt;</span><div><span class="home-example-label">You could learn</span><strong>Web design</strong><span class="home-example-sub">Bring your next idea to life.</span></div><span class="home-example-arrow" aria-hidden="true">↗</span></div>
+      <figcaption>Example exchange · An illustration, not a live listing.</figcaption>
+    </figure>
+    <div class="home-hero-index" aria-hidden="true">SHARE / LEARN / GROW <span>↓</span></div>
+  </section>
+  <div class="home-principles" aria-label="How SkillSwap works"><span><span aria-hidden="true">✳</span> Your knowledge has value</span><span><span aria-hidden="true">◷</span> 1 completed hour = 1 time credit</span><span><span aria-hidden="true">⇄</span> Built around human connection</span></div>
+
+  <section class="home-section" id="how-it-works" aria-labelledby="home-how-heading">
+    <div class="home-section-heading"><div><p class="home-eyebrow">Less transaction. More connection.</p><h2 id="home-how-heading">A better kind<br>of give and take<span>.</span></h2></div><p>You bring the know-how.<br>We make room for the exchange.</p></div>
+    <div class="home-bento">
+      <article class="home-steps"><div class="home-tile-heading"><span class="home-chip">The idea is simple</span><span aria-hidden="true">↗</span></div><ol><li><span class="home-step-number">01</span><div><h3>Start with what you know.</h3><p>Create your profile and share a skill you can teach. Your everyday expertise could be someone’s next discovery.</p><a class="home-text-link" href="{% url 'accounts:register' %}">Start sharing <span aria-hidden="true">↗</span></a></div></li><li><span class="home-step-number">02</span><div><h3>Find your kind of curious.</h3><p>Explore skills, send a barter request, then chat and agree on a session together.</p><a class="home-text-link" href="{% url 'skills:list' %}">Find a skill <span aria-hidden="true">↗</span></a></div></li><li><span class="home-step-number">03</span><div><h3>Learn it. Share it. Pass it on.</h3><p>Meet for your session and both confirm completion. Keep discovering what you can do together.</p></div></li></ol></article>
+      <article class="home-credit-tile"><span class="home-chip">Time, well shared</span><div class="home-clock" aria-hidden="true"><span></span></div><div><p class="home-credit-equation">1 hour <span>=</span> 1 credit</p><h3>Your time is<br>the currency.</h3><p>After both participants confirm completion, the learner pays and the provider earns one credit per completed hour.</p><a class="home-text-link" href="{% url 'accounts:register' %}">Explore time credits <span aria-hidden="true">↗</span></a></div></article>
+    </div>
+  </section>
+
+  <section class="home-discover home-section" aria-labelledby="home-discover-heading"><div class="home-section-heading"><div><p class="home-eyebrow">Follow that spark</p><h2 id="home-discover-heading">What’s your next thing<span>?</span></h2></div><a class="home-text-link" href="{% url 'skills:list' %}">Explore all skills <span aria-hidden="true">↗</span></a></div>
+    <div class="home-categories"><a class="home-category home-category-tech" href="{% url 'skills:list' %}?category=technology"><span class="home-category-top">Build something new <span aria-hidden="true">↗</span></span><span class="home-category-art" aria-hidden="true">&lt;<span>/</span>&gt;</span><h3>Technology</h3><p>From your first line of code to your next big idea.</p></a><a class="home-category home-category-design" href="{% url 'skills:list' %}?category=design"><span class="home-category-top">Make your mark <span aria-hidden="true">↗</span></span><span class="home-category-art" aria-hidden="true">✳</span><h3>Design &amp; creative</h3><p>See things differently. Make something yours.</p></a><a class="home-category home-category-language" href="{% url 'skills:list' %}?category=languages"><span class="home-category-top">Find the words <span aria-hidden="true">↗</span></span><span class="home-category-art" aria-hidden="true">Aa<span>↗</span></span><h3>Languages</h3><p>A new language. A new connection.</p></a></div>
+  </section>
+
+  <section class="home-section home-recent" aria-labelledby="home-recent-heading"><div class="home-section-heading"><div><p class="home-eyebrow">Real skills. Real possibilities.</p><h2 id="home-recent-heading">Fresh from the community<span>.</span></h2></div><a class="home-text-link" href="{% url 'skills:list' %}">Browse the marketplace <span aria-hidden="true">↗</span></a></div><div class="home-listings">{% for listing in featured_listings %}{% include 'core/_home_skill_card.html' %}{% empty %}<div class="home-empty"><span aria-hidden="true">✳</span><h3>Good things start with someone sharing.</h3><p>No skills have been shared here yet. Bring something you know to the community.</p><a class="home-button home-button-green" href="{% url 'accounts:register' %}">Be the first to share <span aria-hidden="true">↗</span></a></div>{% endfor %}</div></section>
+
+  <section class="home-invitation" aria-labelledby="home-invitation-heading"><div><p class="home-eyebrow">Your knowledge belongs out there</p><h2 id="home-invitation-heading">Someone’s next big step<br>could start with you.</h2><p>Bring a skill. Bring your curiosity. See where it takes you.</p></div><a class="home-button home-button-green" href="{% url 'accounts:register' %}">Create your free account <span aria-hidden="true">↗</span></a><span class="home-invitation-star" aria-hidden="true">✳</span></section>
+</div>

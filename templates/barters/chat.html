@@ -5,18 +5,15 @@
   <div class="profile-form-card mx-auto">
     <p class="eyebrow">Your accepted barter</p>
     <h1 class="auth-title">Barter chat</h1>
-    <p class="listing-copy">Discuss <a href="{{ barter.requested_skill.get_absolute_url }}">{{ barter.requested_skill.title }}</a> with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
-    <div class="d-flex flex-wrap gap-3 mb-4">
-      <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>
-      <a href="{% url 'barters:sessions' barter.pk %}">Sessions &amp; completion</a>
-      <a href="{% url 'barters:chat' barter.pk %}">Refresh conversation</a>
-    </div>
-    <ol class="list-unstyled" aria-label="Conversation, oldest message first">
+    <p class="listing-copy">Discuss {% include 'ui/skill_reference.html' with skill=barter.requested_skill %} with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
+    <p class="small"><a href="{% url 'barters:chat' barter.pk %}">Refresh conversation</a> to see your partner's latest messages.</p>
+    {% include 'ui/journey.html' with journey_step='chat' %}
+    <ol class="list-unstyled chat-timeline" aria-label="Conversation, oldest message first">
       {% for chat_message in chat_messages %}
-        <li class="dashboard-card listing-copy mb-3">
+        <li class="chat-message listing-copy {% if chat_message.sender_id == user.pk %}is-own{% endif %}">
           <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
             <strong>{{ chat_message.sender.username }}</strong>
-            <time class="small text-muted" datetime="{{ chat_message.created_at|date:'c' }}">{{ chat_message.created_at|date:'j M Y, H:i:s' }}</time>
+            <time class="small text-muted" datetime="{{ chat_message.created_at|date:'c' }}">{{ chat_message.created_at|date:'j M Y, H:i:s T' }}</time>
           </div>
           {{ chat_message.content|linebreaks }}
         </li>
@@ -24,16 +21,11 @@
         <li class="dashboard-card text-muted mb-4">No messages yet. Start the conversation below.</li>
       {% endfor %}
     </ol>
-    <div class="dashboard-card">
+    <div class="dashboard-card chat-composer">
       <h2 class="h4">Send a message</h2>
       <form method="post" action="{% url 'barters:chat' barter.pk %}">
         {% csrf_token %}
-        {% if form.errors %}<p class="text-danger" role="alert">Please check your message.</p>{% endif %}
-        {{ form.non_field_errors }}
-        <label class="form-label fw-semibold" for="{{ form.content.id_for_label }}">{{ form.content.label }}</label>
-        {{ form.content }}
-        {% if form.content.errors %}<div id="{{ form.content.auto_id }}_error" class="text-danger">{{ form.content.errors }}</div>{% endif %}
-        <div id="{{ form.content.auto_id }}_helptext" class="form-text">{{ form.content.help_text }}</div>
+        {% include 'ui/form_fields.html' %}
         <button type="submit" class="btn btn-primary mt-3">Send message</button>
       </form>
     </div>

@@ -1,35 +1,21 @@
 {% extends 'base.html' %}
+{% load static %}
+{% block page_styles %}{% if not user.is_authenticated %}<link href="{% static 'css/homepage.css' %}" rel="stylesheet"><link href="{% static 'img/home-exchange.svg' %}" rel="icon" type="image/svg+xml"><script src="{% static 'js/homepage.js' %}" defer></script>{% endif %}{% endblock %}
+{% block page_class %}{% if not user.is_authenticated %} guest-home{% endif %}{% endblock %}
+{% block navigation %}{% if user.is_authenticated %}{{ block.super }}{% else %}{% include 'core/_guest_navigation.html' %}{% endif %}{% endblock %}
+{% block footer %}{% if user.is_authenticated %}{{ block.super }}{% else %}{% include 'core/_guest_footer.html' %}{% endif %}{% endblock %}
 {% block content %}
+{% if not user.is_authenticated %}{% include 'core/_guest_home.html' %}{% else %}
 <section class="container hero">
   <div class="row align-items-center g-5">
-    <div class="col-lg-7">
-      <p class="eyebrow">A little give. A lot to gain.</p>
-      <h1>Your skills.<br>Someone’s next<br><span class="accent">possibility.</span></h1>
-      <p class="hero-description">Share what you know. Learn something new. SkillSwap is a place to exchange skills and services — without exchanging money.</p>
-      <a class="btn btn-primary btn-lg" href="#how-it-works">Discover how it works <span aria-hidden="true">↓</span></a>
-      <p class="availability"><a href="{% url 'skills:list' %}">Explore skills shared by the community.</a></p>
-    </div>
-    <div class="col-lg-5">
-      <div class="exchange-panel" aria-label="Illustration of a possible skill exchange">
-        <p class="eyebrow">An exchange could look like…</p>
-        <div class="skill-card"><span class="skill-symbol" aria-hidden="true">Aa</span><div><span class="small-label">YOU SHARE</span><h2>Language lessons</h2></div></div>
-        <div class="exchange-arrow" aria-hidden="true">⇅</div>
-        <div class="skill-card"><span class="skill-symbol alternate" aria-hidden="true">&lt;/&gt;</span><div><span class="small-label">YOU LEARN</span><h2>Web design</h2></div></div>
-        <p class="panel-note">Different talents. Shared growth.</p>
-      </div>
-    </div>
+    <div class="col-lg-7"><p class="eyebrow">A little give. A lot to gain.</p><h1>Your skills.<br>Someone’s next<br><span class="accent">possibility.</span></h1><p class="hero-description">Share what you know. Learn something new. A community where skills and services are exchanged — and everyone has something to offer.</p><div class="d-flex flex-wrap gap-3"><a class="btn btn-primary btn-lg" href="{% url 'skills:list' %}">Explore Skills <span aria-hidden="true">↗</span></a>{% if user.is_authenticated %}<a class="btn btn-outline-primary btn-lg" href="{% url 'skills:add' %}">Share a skill</a>{% else %}<a class="btn btn-outline-primary btn-lg" href="{% url 'accounts:register' %}">Join the community</a>{% endif %}</div><p class="hero-note">No money exchanged. Just time, knowledge and a little curiosity.</p></div>
+    <div class="col-lg-5"><div class="exchange-panel" aria-label="Illustration of a possible skill exchange"><p class="eyebrow">An exchange could look like…</p><div class="skill-card"><span class="skill-symbol" aria-hidden="true">Aa</span><div><span class="small-label">YOU SHARE</span><h2>Language lessons</h2></div></div><div class="exchange-arrow" aria-hidden="true">⇅</div><div class="skill-card"><span class="skill-symbol alternate" aria-hidden="true">&lt;/&gt;</span><div><span class="small-label">YOU LEARN</span><h2>Web design</h2></div></div><p class="panel-note">Different talents. Shared growth.<br>An illustration, not a live listing.</p></div></div>
   </div>
 </section>
-<section id="how-it-works" class="how-section">
-  <div class="container">
-    <p class="eyebrow">THE IDEA IS SIMPLE</p>
-    <h2 class="section-title">Good things happen<br>when skills are shared.</h2>
-    <p class="section-intro">Here’s how SkillSwap will bring people together as the platform grows.</p>
-    <div class="row g-4 mt-3">
-      <div class="col-md-4"><article class="step-card"><span class="step-number">01</span><h3>Share your strengths</h3><p>Let others know what you can teach or help with.</p></article></div>
-      <div class="col-md-4"><article class="step-card"><span class="step-number">02</span><h3>Find a connection</h3><p>Discover people with skills you’d love to learn.</p></article></div>
-      <div class="col-md-4"><article class="step-card"><span class="step-number">03</span><h3>Exchange and grow</h3><p>Agree on an exchange and help each other move forward.</p></article></div>
-    </div>
-  </div>
-</section>
+<div class="container"><div class="hero-strip"><span>Your knowledge has value</span><span>1 completed hour = 1 time credit</span><span>Built around human connection</span></div></div>
+<section id="how-it-works" class="how-section"><div class="container"><p class="eyebrow">The idea is simple</p><h2 class="section-title">Good things happen<br>when skills are shared.</h2><p class="section-intro">Find something you'd love to learn. Share something you know. Make room for a new possibility.</p><div class="row g-4 mt-3"><div class="col-md-4"><article class="step-card"><span class="step-number">01</span><h3>Share your strengths</h3><p>Create a profile and list a skill you can teach. Your time and experience are worth sharing.</p><a href="{% if user.is_authenticated %}{% url 'skills:add' %}{% else %}{% url 'accounts:register' %}{% endif %}">Start sharing <span aria-hidden="true">↗</span></a></article></div><div class="col-md-4"><article class="step-card"><span class="step-number">02</span><h3>Find a connection</h3><p>Explore skills, send a request, then chat and agree on a session with your barter partner.</p><a href="{% url 'skills:list' %}">Find a skill <span aria-hidden="true">↗</span></a></article></div><div class="col-md-4"><article class="step-card"><span class="step-number">03</span><h3>Learn. Share. Repeat.</h3><p>After a session, both confirm completion. The learner pays and the provider earns 1 credit per hour.</p><a href="{% if user.is_authenticated %}{% url 'credits:wallet' %}{% else %}{% url 'accounts:register' %}{% endif %}">Explore time credits <span aria-hidden="true">↗</span></a></article></div></div></div></section>
+<section class="container auth-section"><div class="section-heading"><div><p class="eyebrow">Follow your curiosity</p><h2>What would you love to learn?</h2></div><a href="{% url 'skills:list' %}">Explore all skills <span aria-hidden="true">↗</span></a></div><div class="category-links"><a href="{% url 'skills:list' %}?category=technology">Technology <span aria-hidden="true">↗</span></a><a href="{% url 'skills:list' %}?category=design">Design &amp; creative <span aria-hidden="true">↗</span></a><a href="{% url 'skills:list' %}?category=languages">Languages <span aria-hidden="true">↗</span></a></div></section>
+{% if featured_listings %}<section class="container pb-5"><div class="section-heading"><div><p class="eyebrow">Fresh from the community</p><h2>Knowledge worth discovering</h2></div><a href="{% url 'skills:list' %}">Browse the marketplace</a></div><div class="row g-4">{% for listing in featured_listings %}{% include 'skills/_listing_card.html' %}{% endfor %}</div></section>{% endif %}
+<section class="container pb-5"><div class="landing-cta"><div><p class="eyebrow text-white">Your next chapter starts here</p><h2>You know something someone wants to learn.</h2><p class="mb-0">Bring your curiosity. Share your possibilities.</p></div><a class="btn btn-light btn-lg" href="{% if user.is_authenticated %}{% url 'skills:add' %}{% else %}{% url 'accounts:register' %}{% endif %}">{% if user.is_authenticated %}Add Skill{% else %}Create your free account{% endif %} <span aria-hidden="true">↗</span></a></div></section>
+{% endif %}
 {% endblock %}

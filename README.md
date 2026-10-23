@@ -1,5 +1,23 @@
 # SkillSwap
 
+## Shared platform design (Milestone 15)
+
+The public website, member workflows and separate `/management/` portal now use
+the same local design tokens, form components, status badges and navigation
+patterns. Existing Django/PostgreSQL workflows, permissions, migrations and
+settlement rules are preserved. The only view changes provide three recent
+visible homepage listings and presentation-only management status tones.
+
+Bootstrap 5.3.3 CSS is served locally with its upstream license; pages no longer
+need a runtime CDN, external font or image service. No new dependency is added.
+No original Stitch/prototype was available; this design refines SkillSwap's
+existing teal/green identity.
+
+See [the complete route/page audit and QA record](docs/UIUX_MILESTONE_15.md) for
+access requirements, design components, verification evidence, local deployment
+warnings and exact manual test steps. UI regression tests are in
+`core/test_uiux.py`. Local development remains `http://127.0.0.1:8000/`.
+
 ## Custom platform management (Milestone 14)
 
 The separate staff website is at `/management/`. It uses its own Django views,

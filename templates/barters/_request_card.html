@@ -1,9 +1,9 @@
 <div class="col-12 col-xl-6">
-  <article id="barter-{{ barter.pk }}" class="dashboard-card h-100 listing-copy">
-    <p class="eyebrow">{{ barter.get_status_display }}</p>
-    <h3 class="h4"><a href="{{ barter.requested_skill.get_absolute_url }}">{{ barter.requested_skill.title }}</a></h3>
+  <article id="barter-{{ barter.pk }}" class="dashboard-card request-card h-100 listing-copy" data-status="{{ barter.status }}">
+    <p>{% include 'ui/badge.html' with value=barter.status label=barter.get_status_display %}</p>
+    <h3 class="h4">{% if not barter.requested_skill.is_hidden or user.pk == barter.requested_skill.owner_id %}<a href="{{ barter.requested_skill.get_absolute_url }}">{{ barter.requested_skill.title }}</a>{% else %}{{ barter.requested_skill.title }} <span class="small text-muted">(listing hidden)</span>{% endif %}</h3>
     <p class="text-muted">From {{ barter.sender.username }} to {{ barter.recipient.username }}</p>
-    <p><strong>Offered skill:</strong> {% if barter.offered_skill %}<a href="{{ barter.offered_skill.get_absolute_url }}">{{ barter.offered_skill.title }}</a>{% else %}No skill offered.{% endif %}</p>
+    <p><strong>Offered skill:</strong> {% if barter.offered_skill %}{% if not barter.offered_skill.is_hidden or user.pk == barter.offered_skill.owner_id %}<a href="{{ barter.offered_skill.get_absolute_url }}">{{ barter.offered_skill.title }}</a>{% else %}{{ barter.offered_skill.title }} (listing hidden){% endif %}{% else %}No skill offered.{% endif %}</p>
     {{ barter.message|linebreaks }}
     <p class="small text-muted">Sent {{ barter.created_at|date:'j M Y, H:i' }} · Updated {{ barter.updated_at|date:'j M Y, H:i' }}</p>
     {% if barter.status == 'pending' %}

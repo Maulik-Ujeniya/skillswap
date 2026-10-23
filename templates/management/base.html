@@ -6,10 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Overview{% endblock %} · SkillSwap Management</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="{% static 'vendor/bootstrap-5.3.3/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/tokens.css' %}" rel="stylesheet">
   <link href="{% static 'css/main.css' %}" rel="stylesheet">
   <link href="{% static 'css/management.css' %}" rel="stylesheet">
   <script src="{% static 'js/management.js' %}" defer></script>
+  <script src="{% static 'js/main.js' %}" defer></script>
 </head>
 <body class="management-body">
   <a class="skip-link" href="#management-content">Skip to content</a>
@@ -42,7 +44,7 @@
         </div>
       </header>
       <main id="management-content" class="management-content" tabindex="-1">
-        {% if messages %}<div aria-live="polite">{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+        {% include 'ui/alerts.html' with alert_container='management-alerts' %}
         {% block content %}{% endblock %}
         <footer class="management-footer">SkillSwap Management <span>Access follows your assigned model permissions.</span></footer>
       </main>

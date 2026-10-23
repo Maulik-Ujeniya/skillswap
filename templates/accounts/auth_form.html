@@ -1,26 +1,30 @@
 {% extends 'base.html' %}
+{% load static %}
+{% block page_class %} auth-screen{% endblock %}
+{% block page_styles %}<link href="{% static 'css/member.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
+<section class="container auth-section auth-experience">
+  <div class="auth-layout">
+
   <div class="auth-card mx-auto">
+    <span class="auth-form-symbol" aria-hidden="true">⇄</span>
     <p class="eyebrow">Shared knowledge. New possibilities.</p>
     <h1 class="auth-title">{% block heading %}{% endblock %}</h1>
     <p class="text-muted">{% block introduction %}{% endblock %}</p>
     <form method="post">
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-      {% if form.errors %}<p class="text-danger" role="alert">Please check the details below.</p>{% endif %}
-      {{ form.non_field_errors }}
-      {% for field in form %}
-        <div class="mb-4">
-          <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.errors %}<div id="{{ field.auto_id }}_error" class="text-danger">{{ field.errors }}</div>{% endif %}
-          {% if field.help_text %}<div id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text }}</div>{% endif %}
-        </div>
-      {% endfor %}
-      <button type="submit" class="btn btn-primary w-100">{% block submit_label %}{% endblock %}</button>
+      {% include 'ui/form_fields.html' %}
+      <button type="submit" class="btn btn-primary w-100">{% block submit_label %}{% endblock %}{% include 'ui/icon.html' with name='arrow' %}</button>
     </form>
-    <p class="mt-4 mb-0 text-center">{% block alternative %}{% endblock %}</p>
+    <p class="auth-alternative">{% block alternative %}{% endblock %}</p>
+  </div>
+  <aside class="auth-story" aria-label="Why SkillSwap">
+    <span class="ui-chip">A little give. A lot to gain.</span>
+    <div><p class="eyebrow">Everyone has something to share.</p><h2>Good skills.<br> Even better<br> <span>connections.</span></h2><p>Teach what you love. Learn what you've always wanted to try. Your time and knowledge are your currency.</p></div>
+    <img class="auth-art" src="{% static 'img/home-exchange.svg' %}" width="560" height="500" alt="" aria-hidden="true">
+    <div class="auth-story-note"><span class="auth-note-check">{% include 'ui/icon.html' with name='check' %}</span><p>No money exchanged. Start with 5 welcome credits, awarded once when you join.</p></div>
+  </aside>
   </div>
 </section>
 {% endblock %}

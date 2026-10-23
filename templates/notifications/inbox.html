@@ -2,11 +2,10 @@
 {% block title %}Notifications — SkillSwap{% endblock %}
 {% block content %}
 <section class="container auth-section">
-  <h1 class="auth-title">Notifications</h1>
-  <p>Your private updates, newest first. Opening an update leaves it unread until you choose Mark as read.</p>
+  {% include 'ui/page_header.html' with eyebrow='Stay connected' title='Notifications' introduction='Your private updates, newest first. Opening an update leaves it unread until you choose Mark as read.' %}
   {% for notification in page_obj %}
-    <article class="dashboard-card listing-copy mb-3">
-      <p class="eyebrow">{% if notification.is_read %}Read{% else %}Unread{% endif %} · {{ notification.get_event_type_display }}</p>
+    <article class="dashboard-card notification-card {% if not notification.is_read %}is-unread{% endif %} listing-copy mb-3">
+      <p class="eyebrow">{% if notification.is_read %}{% include 'ui/badge.html' with value='read' label='Read' %}{% else %}{% include 'ui/badge.html' with value='unread' label='Unread' %}{% endif %} · {{ notification.get_event_type_display }}</p>
       <p>{{ notification.message }}</p>
       <p class="small text-muted"><time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:'j M Y, H:i T' }}</time></p>
       <div class="d-flex flex-wrap align-items-center gap-3">

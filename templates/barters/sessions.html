@@ -5,37 +5,26 @@
   <div class="profile-form-card mx-auto">
     <p class="eyebrow">Your accepted barter</p>
     <h1 class="auth-title">Sessions &amp; completion</h1>
-    <p class="listing-copy">Plan a session for <a href="{{ barter.requested_skill.get_absolute_url }}">{{ barter.requested_skill.title }}</a> with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
+    <p class="listing-copy">Plan a session for {% include 'ui/skill_reference.html' with skill=barter.requested_skill %} with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
     <p class="text-muted">All times on this page are shown in {{ time_zone }}.</p>
     <p>Agree to a session, attend it, then both confirm completion here after its scheduled end time. Credits transfer only after both completion confirmations succeed.</p>
     <div class="d-flex flex-wrap gap-3 mb-4">
       <a href="#session-list">View sessions &amp; completion progress</a>
-      <a href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a>
-      <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>
-      <a href="{% url 'barters:chat' barter.pk %}">Chat</a>
     </div>
+    {% include 'ui/journey.html' with journey_step='sessions' %}
     <div id="propose-session" class="dashboard-card mb-4">
       <h2 class="h4">Propose a session</h2>
       <p class="text-muted">Choose the skill and duration. Its owner provides the lesson; the other participant learns and pays 1 credit per hour. The other participant must agree to these terms.</p>
       <form method="post" action="{% url 'barters:sessions' barter.pk %}">
         {% csrf_token %}
-        {% if form.errors %}<p class="text-danger" role="alert">Please check the session details.</p>{% endif %}
-        {{ form.non_field_errors }}
-        {% for field in form %}
-          <div class="mb-3">
-            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% if field.errors %}<div id="{{ field.auto_id }}_error" class="text-danger">{{ field.errors }}</div>{% endif %}
-            <div id="{{ field.auto_id }}_helptext" class="form-text">{{ field.help_text }}</div>
-          </div>
-        {% endfor %}
+        {% include 'ui/form_fields.html' %}
         <button type="submit" class="btn btn-primary mt-3">Propose session</button>
       </form>
     </div>
     <h2 id="session-list" class="h3 mb-3">Your sessions &amp; next actions</h2>
     {% for proposal in session_proposals %}
       <article id="session-{{ proposal.pk }}" class="dashboard-card listing-copy mb-3">
-        <p class="eyebrow">{% if proposal.settled_at %}Completed{% else %}{{ proposal.get_status_display }}{% endif %}</p>
+        <p>{% if proposal.settled_at %}{% include 'ui/badge.html' with value='completed' label='Completed' %}{% else %}{% include 'ui/badge.html' with value=proposal.status label=proposal.get_status_display %}{% endif %}</p>
         <h3 class="h4"><time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}</h3>
         <p>Proposed by {{ proposal.proposed_by.username }}.</p>
         {% if proposal.has_credit_terms %}
@@ -45,7 +34,7 @@
         {% elif proposal.settled_at %}
           <p><strong>{{ proposal.skill_title }}</strong> &middot; {{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }}</p>
         {% endif %}
-        {% include 'barters/_session_workflow.html' %}
+        <div class="workflow-panel">{% include 'barters/_session_workflow.html' %}</div>
         <p class="small text-muted mt-3">Last updated {{ proposal.updated_at|date:'j M Y, H:i' }} {{ time_zone }}</p>
       </article>
     {% empty %}

@@ -1,0 +1,1 @@
+{% if not skill.is_hidden or user.pk == skill.owner_id %}<a href="{{ skill.get_absolute_url }}">{{ skill.title }}</a>{% else %}{{ skill.title }} <span class="small text-muted">(listing hidden)</span>{% endif %}
