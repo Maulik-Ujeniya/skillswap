@@ -1,0 +1,37 @@
+{% extends 'management/base.html' %}
+{% block content %}
+<div class="management-page-heading">
+  <div><p class="eyebrow">Platform overview</p><h1>Community at a glance</h1><p class="management-intro">Real activity. Clear oversight. Everything you need to keep SkillSwap running well.</p></div>
+  <span class="management-status"><span aria-hidden="true">●</span> Live database records</span>
+</div>
+{% if cards %}
+<section aria-label="Platform statistics" class="management-metrics">
+  {% for card in cards %}
+  <a class="management-metric" href="{% url 'management:list' card.section.key %}">
+    <span class="metric-label">{{ card.section.title }}</span><strong>{{ card.count }}</strong><span class="metric-foot">View records <span aria-hidden="true">↗</span></span>
+  </a>
+  {% endfor %}
+</section>
+{% else %}
+<div class="management-panel management-empty"><h2>No management permissions assigned</h2><p>Your account is staff, but has no access to these records. Ask a superuser to assign the appropriate model permissions in technical administration.</p></div>
+{% endif %}
+<div class="management-overview-grid">
+  {% if can_view_barters %}
+  <section class="management-panel">
+    <div class="panel-heading"><div><p class="eyebrow">Community exchanges</p><h2>Latest barter requests</h2></div><a href="{% url 'management:list' 'barters' %}">View all</a></div>
+    {% for barter in recent %}
+      <a class="management-activity" href="{% url 'management:detail' 'barters' barter.pk %}"><div><strong>{{ barter.requested_skill.title }}</strong><p>{{ barter.sender }} → {{ barter.recipient }}</p></div><span class="badge management-badge">{{ barter.get_status_display }}</span></a>
+    {% empty %}<div class="management-empty"><h3>No barter requests yet</h3><p>Requests will appear here when members begin exchanging skills.</p></div>{% endfor %}
+  </section>
+  {% endif %}
+  {% if can_view_sessions %}
+  <section class="management-panel">
+    <div class="panel-heading"><div><p class="eyebrow">On the calendar</p><h2>Upcoming confirmed sessions</h2></div><a href="{% url 'management:list' 'sessions' %}?status=confirmed">View all</a></div>
+    {% for session in upcoming %}
+      <a class="management-activity" href="{% url 'management:detail' 'sessions' session.pk %}"><div><strong>{{ session.skill_title|default:'Session' }}</strong><p>{{ session.scheduled_for|date:'M j, Y · H:i T' }}</p><p>{{ session.provider|default:'Legacy provider unavailable' }} → {{ session.learner|default:'Legacy learner unavailable' }}</p></div><span class="badge management-badge">{{ session.duration_hours|default:'—' }} hr</span></a>
+    {% empty %}<div class="management-empty"><h3>No upcoming confirmed sessions</h3><p>Future confirmed sessions for accepted barters will appear here. Historical and pending proposals remain in Sessions.</p></div>{% endfor %}
+  </section>
+  {% endif %}
+</div>
+<section class="management-safety"><div class="safety-mark" aria-hidden="true">✓</div><div><h2>Moderate with confidence</h2><p class="mb-0">Visibility changes preserve original records and are audited. Wallets, transactions, sessions and barter history are read-only. Private chat remains in restricted technical administration.</p></div></section>
+{% endblock %}

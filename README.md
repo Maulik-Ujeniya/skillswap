@@ -1,5 +1,64 @@
 # SkillSwap
 
+## Custom platform management (Milestone 14)
+
+The separate staff website is at `/management/`. It uses its own Django views,
+templates, navigation and styles, while `/admin/` remains available for technical
+administration. No new dependencies, models or migrations are required.
+
+Management sections: `/management/users/`, `/management/profiles/`,
+`/management/skills/`, `/management/barters/`, `/management/sessions/`,
+`/management/wallets/`, `/management/transactions/`, `/management/reviews/`, and
+`/management/notifications/`. Each record has a `/<id>/` detail page. Search,
+allowlisted filters and pagination operate on real ORM records; page links retain
+the active filters. Invalid declared filters return a helpful HTTP 400 response.
+
+All pages require an active staff account. Section access and related-record links
+reuse existing model-admin view permissions (including Django's view-or-change
+permission convention). Overview counts and activity panels are only included for
+authorized sections. A staff account without permissions gets an explanation,
+not platform statistics. Passwords and private chat bodies are never presented or
+searched here. Unrecognized ORM lookup parameters have no effect.
+
+Skill/review detail pages support hide/restore only with existing moderation
+permissions. User detail pages allow activation/deactivation with the existing
+account protections; staff cannot act on privileged accounts, and nobody can
+activate/deactivate their own account here. These single-record actions require
+POST, CSRF and explicit confirmation, and call the existing locked/audited admin
+operations. Original ratings, comments, terms and financial data are preserved.
+Wallets, transactions, barters, sessions and notifications are read-only. Profile
+editing, permission assignments and superuser-only chat moderation stay in
+technical administration; this website does not add destructive operations.
+
+Manual verification (use existing accounts; do not create real settlement data
+solely for testing):
+
+1. Visit `http://127.0.0.1:8000/management/` while signed out: login is required.
+   A signed-in normal member must get HTTP 403. Log in with an existing superuser
+   to see all nine sections; `/admin/` must still work.
+2. Compare each overview count with its unfiltered list total. Search skills by
+   a known title, combine category and visibility, then clear filters. If more
+   than 25 records match, navigate pages and confirm filters remain selected.
+3. On a disposable existing test skill, open its detail, select Hide, check the
+   confirmation and apply. The marketplace must omit it. Restore it and check it
+   appears again. Verify the two entries in the existing Django admin audit log.
+   Repeat with an existing test review: its original stars/comment must survive.
+4. With an existing staff account granted only a model's view permission, check
+   that only permitted sections/counts appear and moderation is unavailable.
+   Direct access to an unauthorized section must return 403. Do not change real
+   account permissions merely to test; automated tests cover these scenarios.
+5. Inspect a wallet, ledger entry and settled session: details only, no editing
+   or deletion controls. Chat content must not appear on any management page.
+6. At 390px and 768px viewport widths, check navigation disclosure, keyboard
+   focus/labels, stacked cards, filter wrapping and horizontally scrollable
+   tables. Verify the full desktop sidebar at 1280px. Sign out using the POST
+   button and confirm management pages require login again.
+
+Automated coverage: `.\.venv\Scripts\python.exe manage.py test core.test_management`
+and the complete PostgreSQL suite with `manage.py test`. The established local
+environment currently uses Python 3.11; the project's Python 3.12 target has not
+been validated by this milestone.
+
 Skill and service bartering platform for an MCA Semester 3 project, built with
 Python 3.12, Django 5.2 LTS and PostgreSQL. Milestone 13 adds administration and moderation
 to private barter chat, barter requests, marketplace search, filters, skill listings and user profiles,

@@ -1,0 +1,24 @@
+{% extends 'management/base.html' %}
+{% block title %}{{ section.title }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="management-breadcrumb"><a href="{% url 'management:overview' %}">Overview</a><span aria-hidden="true">/</span><span>{{ section.title }}</span></nav>
+<div class="management-page-heading"><div><p class="eyebrow">Platform records</p><h1>{{ section.title }}</h1><p class="management-intro">{{ section.description }}</p></div><span class="management-status">{{ page.paginator.count }} matching record{{ page.paginator.count|pluralize }}</span></div>
+<section class="management-panel mb-4" aria-label="Search and filters">
+  <form method="get" class="management-filters">
+    {% for field in filter_form %}<div class="{% if field.name == 'q' %}filter-search{% endif %}"><label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+    <div class="filter-actions"><button class="btn btn-primary" type="submit">Apply filters</button><a class="btn btn-outline-secondary" href="{% url 'management:list' section.key %}">Clear</a></div>
+  </form>
+  {% if filter_form.errors %}<p class="text-danger mb-0 mt-3" role="alert">Check the highlighted fields. No records are shown until the filters are valid.</p>{% endif %}
+</section>
+<section class="management-panel management-table-panel" aria-label="{{ section.title }} records">
+{% if rows %}
+  <div class="table-responsive" tabindex="0" role="region" aria-label="{{ section.title }} table; scroll horizontally on smaller screens">
+    <table class="table management-table mb-0"><caption class="visually-hidden">{{ section.title }} — page {{ page.number }} of {{ page.paginator.num_pages }}</caption><thead><tr><th scope="col">Record</th>{% for title in columns %}<th scope="col">{{ title }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in rows %}<tr><th scope="row"><a class="record-link" href="{{ row.url }}">#{{ row.pk }} <span class="visually-hidden">details</span></a></th>{% for cell in row.cells %}<td>{% if cell.url %}<a href="{{ cell.url }}">{{ cell.value }}</a>{% elif cell.kind == 'badge' %}<span class="badge management-badge">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+  </div>
+  <div class="management-pagination"><span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span><nav aria-label="Record pages" class="d-flex align-items-center gap-3">{% if page.has_previous %}<a href="?{{ query_string }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?{{ query_string }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</nav></div>
+{% else %}
+  <div class="management-empty"><span class="empty-mark" aria-hidden="true">⌕</span><h2>No matching {{ section.title|lower }}</h2><p>There may be no records yet, or your search and filters are too specific.</p><a class="btn btn-outline-secondary" href="{% url 'management:list' section.key %}">Clear search and filters</a></div>
+{% endif %}
+</section>
+{% endblock %}

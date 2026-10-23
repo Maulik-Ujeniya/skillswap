@@ -1,0 +1,19 @@
+{% extends 'management/base.html' %}
+{% block title %}{{ section.title }} #{{ record.pk }}{% endblock %}
+{% block content %}
+<nav aria-label="Breadcrumb" class="management-breadcrumb"><a href="{% url 'management:overview' %}">Overview</a><span aria-hidden="true">/</span><a href="{% url 'management:list' section.key %}">{{ section.title }}</a><span aria-hidden="true">/</span><span>#{{ record.pk }}</span></nav>
+<div class="management-page-heading"><div><p class="eyebrow">Record details</p><h1>{{ section.title }} <span class="text-secondary">#{{ record.pk }}</span></h1><p class="management-intro">{{ section.description }}</p></div><a class="btn btn-outline-secondary" href="{% url 'management:list' section.key %}">Back to {{ section.title|lower }}</a></div>
+<div class="management-detail-grid">
+  <section class="management-panel"><div class="panel-heading"><h2>Record information</h2><span class="badge management-badge">Read-only details</span></div><dl class="management-fields">{% for cell in fields %}<div><dt>{{ cell.label }}</dt><dd>{% if cell.url %}<a href="{{ cell.url }}">{{ cell.value }}</a>{% elif cell.kind == 'badge' %}<span class="badge management-badge">{{ cell.value }}</span>{% else %}{{ cell.value|linebreaksbr }}{% endif %}</dd></div>{% endfor %}</dl></section>
+  <aside>
+    {% if action_form %}
+    <section class="management-panel"><p class="eyebrow">Authorized action</p><h2>Moderation controls</h2><p>Changes are recorded in the existing administration audit log. Original records are preserved.</p>
+      <form method="post" action="{% url 'management:action' section.key record.pk %}">{% csrf_token %}{{ action_form.non_field_errors }}<label for="{{ action_form.action.id_for_label }}" class="form-label">{{ action_form.action.label }}</label>{{ action_form.action }}{{ action_form.action.errors }}<div class="form-check my-3">{{ action_form.confirm }}<label class="form-check-label" for="{{ action_form.confirm.id_for_label }}">{{ action_form.confirm.label }}</label>{{ action_form.confirm.errors }}</div><button class="btn btn-primary w-100" type="submit">Apply action</button></form>
+    </section>
+    {% else %}
+    <section class="management-panel"><p class="eyebrow">Protected record</p><h2>View access only</h2><p class="mb-0">No actions are available for this record with your permissions. Financial and historical records cannot be edited or deleted here. Account actions also protect your own account and privileged users.</p></section>
+    {% endif %}
+    <div class="management-detail-note"><strong>Privacy &amp; integrity</strong><p>Passwords and private chat messages are never displayed on this website. Manage standard account permissions in technical administration.</p></div>
+  </aside>
+</div>
+{% endblock %}
