@@ -75,7 +75,7 @@
 .sessions-workspace .ss-workflow p { margin-bottom:16px; }
 .sessions-workspace .ss-workflow ul { padding-left:18px; }
 .sessions-workspace .ss-workflow li { margin-bottom:8px; }
-.sessions-workspace .ss-workflow p > strong:only-child { display:block; border:1px solid var(--line); border-radius:12px; padding:13px 16px; background:var(--surface); font-weight:650; }
+.sessions-workspace .ss-workflow .ss-completion-progress > strong { display:block; border:1px solid var(--line); border-radius:12px; padding:13px 16px; background:var(--surface); font-weight:650; }
 .sessions-workspace .ss-workflow .btn { font-size:12px; }
 .sessions-workspace .ss-workflow a:not(.btn) { display:inline-flex; align-items:center; min-height:44px; padding:7px 11px; margin:3px 0; border:1px solid var(--control-line); border-radius:10px; color:var(--brand); font-size:11px; font-weight:650; text-decoration:none; }
 .sessions-workspace .ss-workflow a:not(.btn):hover { background:var(--surface); border-color:var(--brand); }

@@ -154,6 +154,8 @@ class SessionWorkflowNavigationTests(CreditFixtures, TestCase):
         self.offered.delete()
         response = self.client.get(self.url)
         self.assertContains(response, "Credit transfer: complete.")
+        self.assertContains(response, '<p class="ss-completion-progress"><strong>Completion progress: 2 of 2 confirmed.</strong></p>', html=True)
+        self.assertContains(response, '<p><strong>Next:</strong> <a href="' + reverse("credits:wallet") + '#transaction-history">View your transaction history</a>.</p>', html=True)
         self.assertNotContains(response, "It cannot transfer credits.")
         self.assertNotContains(response, self.completion_action(proposal))
 
@@ -250,6 +252,8 @@ class SessionPresentationTests(CreditFixtures, TestCase):
         self.assertContains(response, "Provider: sender (earns). Learner: recipient (pays).")
         self.assertContains(response, "No duration, roles or credits have been assumed.")
         self.assertContains(response, "Credit transfer: complete.")
+        self.assertContains(response, '<p class="ss-completion-progress"><strong>Completion progress: 2 of 2 confirmed.</strong></p>', html=True)
+        self.assertContains(response, '<p><strong>Next:</strong> <a href="' + reverse("credits:wallet") + '#transaction-history">View your transaction history</a>.</p>', html=True)
         self.assertNotContains(response, 'action="' + reverse("credits:complete", args=[complete.pk]) + '"')
         self.assertNotContains(response, 'action="' + reverse("credits:complete", args=[legacy.pk]) + '"')
         self.assertContains(response, f'id="session-{pending.pk}"')
