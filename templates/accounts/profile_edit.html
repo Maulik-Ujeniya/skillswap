@@ -1,19 +1,19 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Edit your profile — SkillSwap{% endblock %}
+{% block page_class %} profile-screen{% endblock %}
+{% block page_styles %}<link href="{% static 'css/profiles.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  <div class="profile-form-card dashboard-card mx-auto">
-    <p class="eyebrow">A little about you</p>
-    <h1 class="auth-title">Edit your profile</h1>
-    <p class="text-muted">Share your story, strengths and interests. Every field is optional.</p>
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      {% include 'ui/form_fields.html' %}
-      <div class="d-flex flex-wrap align-items-center gap-3">
-        <button type="submit" class="btn btn-primary">Save profile</button>
-        <a href="{% url 'accounts:profile' %}">Cancel</a>
-      </div>
-    </form>
-  </div>
+<section class="container pf-shell" aria-labelledby="edit-heading">
+  {% url 'accounts:profile' as profile_url %}{% include 'ui/breadcrumbs.html' with back_url=profile_url back_label='Your profile' current='Edit profile' %}
+  <header class="pf-intro"><div><p class="eyebrow">Room to be yourself</p><h1 id="edit-heading">Make it feel like you<span>.</span></h1><p class="pf-muted">Edit your profile. Share your story, strengths and interests. Every field is optional.</p></div></header>
+  <div class="pf-editor-layout"><form method="post" enctype="multipart/form-data" class="pf-editor" aria-label="Edit your profile">
+    {% csrf_token %}
+    {% if form.errors %}<div class="form-error-summary" role="alert" tabindex="-1"><h2 class="h6">Please check the details below.</h2>{{ form.non_field_errors }}<ul>{% for field in form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors.0 }}</a></li>{% endif %}{% endfor %}</ul></div>{% endif %}
+    <fieldset><legend><span>01</span>Your introduction</legend><p class="pf-field-note">A photo and a sense of place. Both are optional.</p><div class="pf-photo-field">{% if form.instance.profile_picture %}<img class="pf-editor-avatar" src="{{ form.instance.profile_picture.url }}" alt="Your current profile picture" width="96" height="96">{% else %}<div class="pf-editor-avatar" aria-hidden="true">{{ user.username|first|upper }}</div>{% endif %}<div>{% include 'ui/field.html' with field=form.profile_picture %}</div></div>{% include 'ui/field.html' with field=form.location %}</fieldset>
+    <fieldset><legend><span>02</span>Your story</legend><p class="pf-field-note">A few words about the person behind the skills.</p>{% include 'ui/field.html' with field=form.bio %}</fieldset>
+    <fieldset><legend><span>03</span>Give &amp; grow</legend><p class="pf-field-note">What you bring, and where you’d like to go next.</p><div class="pf-field-pair">{% include 'ui/field.html' with field=form.skills %}{% include 'ui/field.html' with field=form.interests %}</div></fieldset>
+    <div class="pf-save"><span>Keep your story up to date.</span><div><button type="submit" class="btn btn-primary">Save Changes {% include 'ui/icon.html' with name='arrow' %}</button><a class="btn btn-outline-primary" href="{% url 'accounts:profile' %}">Cancel</a></div></div>
+  </form><aside class="pf-editor-aside"><div class="pf-guide"><span class="pf-label">A little give. A lot to gain.</span><div class="pf-guide-art" aria-hidden="true"><span>✳</span><span>Be curious.<br>Be yourself.</span></div><h2>Your next chapter<br>starts with you.</h2><p>There’s no perfect profile. A few thoughtful details can help you make sense of what you want to share and learn.</p><ol><li><strong>In your own words.</strong><span>Keep your story clear, personal and true to you.</span></li><li><strong>Follow your curiosity.</strong><span>Make room for the skills you haven’t tried yet.</span></li><li><strong>Choose your picture.</strong><span>Use a JPEG, PNG or WebP up to 2 MB. You can replace or remove it using the form.</span></li></ol></div><div class="pf-privacy pf-editor-privacy"><div><h2>Your details stay private.</h2><p>This form updates your private profile, not your public reviews page. Your username and account settings stay unchanged.</p></div></div></aside></div>
 </section>
 {% endblock %}
