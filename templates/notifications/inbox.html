@@ -1,32 +1,74 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Notifications — SkillSwap{% endblock %}
+{% block page_class %} notifications-workspace{% endblock %}
+{% block page_styles %}<link href="{% static 'css/notifications.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  {% include 'ui/page_header.html' with eyebrow='Stay connected' title='Notifications' introduction='Your private updates, newest first. Opening an update leaves it unread until you choose Mark as read.' %}
-  {% for notification in page_obj %}
-    <article class="dashboard-card notification-card {% if not notification.is_read %}is-unread{% endif %} listing-copy mb-3">
-      <p class="eyebrow">{% if notification.is_read %}{% include 'ui/badge.html' with value='read' label='Read' %}{% else %}{% include 'ui/badge.html' with value='unread' label='Unread' %}{% endif %} · {{ notification.get_event_type_display }}</p>
-      <p>{{ notification.message }}</p>
-      <p class="small text-muted"><time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:'j M Y, H:i T' }}</time></p>
-      <div class="d-flex flex-wrap align-items-center gap-3">
+<section class="container-fluid nf-shell" aria-labelledby="notifications-heading">
+  <div class="nf-page-nav"><a class="btn btn-outline-primary" href="{% url 'accounts:dashboard' %}"><span aria-hidden="true">←</span> Dashboard</a><span class="nf-eyebrow">Your exchanges, in the loop.</span></div>
+  <div class="nf-overview">
+    <header class="nf-intro">
+      <p class="nf-eyebrow">Stay connected</p>
+      <h1 id="notifications-heading">Notifications<span>Good things<br>are happening.</span></h1>
+      <p>Your private updates, newest first. A new conversation, an agreed session, a skill shared — keep track of the moments that move your exchanges forward.</p>
+      <a class="btn nf-lime" href="#notification-feed">View your updates <span aria-hidden="true">↓</span></a>
+    </header>
+    <section class="nf-summary" aria-labelledby="unread-heading">
+      <div class="nf-summary-top"><h2 id="unread-heading">Unread updates</h2>{% include 'ui/icon.html' with name='notifications' %}</div>
+      <p class="nf-unread-number">{{ notification_unread_count }}<span>unread across your inbox</span></p>
+      {% if notification_unread_count %}<p class="nf-summary-note">A little attention goes a long way. Open an update to find your next step.</p>{% elif page_obj.paginator.count %}<p class="nf-summary-note">You're all caught up. No unread notifications. Your read updates remain below.</p>{% else %}<p class="nf-summary-note">A quiet start. New activity from your barter partners will appear here.</p>{% endif %}
+      <div class="nf-summary-bottom"><span>{{ page_obj.paginator.count }} total update{{ page_obj.paginator.count|pluralize }}</span><span>Only yours to view</span></div>
+    </section>
+  </div>
+  <div class="nf-workspace">
+    <section id="notification-feed" class="nf-feed" aria-labelledby="feed-heading">
+      <header class="nf-feed-header"><div><p class="nf-eyebrow">The latest from your exchanges</p><h2 id="feed-heading">Your activity feed</h2></div><span class="nf-order-label">Newest first <span aria-hidden="true">↓</span></span></header>
+      {% if page_obj %}
+      <ol class="nf-updates" aria-label="Your notifications, newest first">
+      {% for notification in page_obj %}
+        {% ifchanged notification.created_at|date:'Y-m-d' %}<li class="nf-date"><span>{{ notification.created_at|date:'l, j F Y' }}</span></li>{% endifchanged %}
+        <li>
+        <article class="nf-update {% if notification.is_read %}nf-read{% else %}nf-unread{% endif %}" data-notification="{{ notification.pk }}" aria-labelledby="notification-title-{{ notification.pk }}">
+          <div class="nf-event-icon" aria-hidden="true">{% if notification.event_type == 'chat_message' %}↗{% elif notification.event_type|slice:':7' == 'session' %}{% include 'ui/icon.html' with name='sessions' %}{% else %}{% include 'ui/icon.html' with name='requests' %}{% endif %}</div>
+          <div class="nf-update-body">
+            <div class="nf-update-top"><h3 id="notification-title-{{ notification.pk }}">{{ notification.get_event_type_display }}</h3>{% if notification.is_read %}{% include 'ui/badge.html' with value='read' label='Read' %}{% else %}{% include 'ui/badge.html' with value='unread' label='Unread' %}{% endif %}</div>
+            <p class="nf-message">{{ notification.message }}</p>
+            <p class="nf-timestamp"><time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:'j M Y, H:i T' }}</time>{% if notification.is_read and notification.read_at %}<span>Read {{ notification.read_at|date:'j M Y, H:i T' }}</span>{% endif %}</p>
+            <div class="nf-actions">
         {% if notification.destination_available %}
-          <a href="{% url 'notifications:open' notification.pk %}">View related record</a>
-        {% else %}<span class="text-muted">This record is no longer available.</span>{% endif %}
+          <a class="btn {% if notification.is_read %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% url 'notifications:open' notification.pk %}">View related record <span aria-hidden="true">↗</span></a>
+        {% else %}<span class="nf-unavailable">This record is no longer available.</span>{% endif %}
         {% if not notification.is_read %}
           <form method="post" action="{% url 'notifications:read' notification.pk %}">
             {% csrf_token %}<button class="btn btn-outline-primary" type="submit">Mark as read</button>
           </form>
         {% endif %}
+            </div>
+          </div>
+        </article>
+        </li>
+      {% endfor %}
+      </ol>
+      {% else %}
+        <div class="nf-empty"><div class="nf-empty-art" aria-hidden="true"><span>↔</span><span>✳</span></div><p class="nf-eyebrow">Room for new connections</p><h3>Your next update<br>starts with an exchange.</h3><p>No notifications yet. New activity from your barter partners will appear here.</p><a class="btn btn-primary" href="{% url 'barters:my_requests' %}">My Barter Requests <span aria-hidden="true">↗</span></a></div>
+      {% endif %}
+      {% if page_obj.has_other_pages %}
+        <nav aria-label="Notification pages" class="nf-pagination">
+          {% if page_obj.has_previous %}<a class="btn btn-outline-primary" href="?page={{ page_obj.previous_page_number }}#notification-feed">Previous</a>{% endif %}
+          <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}<a class="btn btn-outline-primary" href="?page={{ page_obj.next_page_number }}#notification-feed">Next</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+    <aside class="nf-guide" aria-label="Using your notifications">
+      <div class="nf-inbox-note">
+        <span class="nf-note-icon" aria-hidden="true">{% include 'ui/icon.html' with name='check' %}</span>
+        <p class="nf-eyebrow">Read at your own pace</p><h2>Open it.<br>Then tick it off.</h2>
+        <p>Opening an update leaves it unread until you choose Mark as read.</p>
+        <p>Marking an update as read changes only its inbox state. It doesn't accept a barter, confirm a session or transfer credits.</p>
       </div>
-    </article>
-  {% empty %}<p class="dashboard-card text-muted">No notifications yet. New activity from your barter partners will appear here.</p>{% endfor %}
-  {% if page_obj.has_other_pages %}
-    <nav aria-label="Notification pages" class="d-flex gap-3">
-      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
-      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
-    </nav>
-  {% endif %}
-  <a class="d-inline-block mt-4" href="{% url 'barters:my_requests' %}">My Barter Requests</a>
+      <div class="nf-next"><p class="nf-eyebrow">Keep the connection going</p><h2>Back to your exchanges.</h2><p>Find your conversations, scheduling and completion actions in My Barter Requests.</p><a class="btn btn-outline-primary" href="{% url 'barters:my_requests' %}">My Barter Requests <span aria-hidden="true">↗</span></a></div>
+    </aside>
+  </div>
 </section>
 {% endblock %}
