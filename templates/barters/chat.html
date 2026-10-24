@@ -1,34 +1,89 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Barter chat — SkillSwap{% endblock %}
+{% block page_class %} chat-workspace{% endblock %}
+{% block page_styles %}
+<link href="{% static 'css/barter-chat.css' %}" rel="stylesheet">
+<script src="{% static 'js/barter-chat.js' %}" defer></script>
+{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  <div class="profile-form-card mx-auto">
-    <p class="eyebrow">Your accepted barter</p>
-    <h1 class="auth-title">Barter chat</h1>
-    <p class="listing-copy">Discuss {% include 'ui/skill_reference.html' with skill=barter.requested_skill %} with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
-    <p class="small"><a href="{% url 'barters:chat' barter.pk %}">Refresh conversation</a> to see your partner's latest messages.</p>
-    {% include 'ui/journey.html' with journey_step='chat' %}
-    <ol class="list-unstyled chat-timeline" aria-label="Conversation, oldest message first">
-      {% for chat_message in chat_messages %}
-        <li class="chat-message listing-copy {% if chat_message.sender_id == user.pk %}is-own{% endif %}">
-          <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
-            <strong>{{ chat_message.sender.username }}</strong>
-            <time class="small text-muted" datetime="{{ chat_message.created_at|date:'c' }}">{{ chat_message.created_at|date:'j M Y, H:i:s T' }}</time>
+<section class="container-fluid bc-shell">
+  <div class="bc-page-nav">
+    <a class="btn btn-outline-primary" href="{% url 'barters:my_requests' %}"><span aria-hidden="true">←</span> My Barter Requests</a>
+    <span class="bc-kicker">A little conversation. A new possibility.</span>
+  </div>
+  <div class="bc-layout">
+    <section class="bc-conversation" aria-labelledby="conversation-title">
+      <header class="bc-header">
+        <div class="bc-identity">
+          <span class="bc-avatar" aria-hidden="true">{% if user.pk == barter.sender_id %}{{ barter.recipient.username|first|upper }}{% else %}{{ barter.sender.username|first|upper }}{% endif %}</span>
+          <div>
+            <p class="bc-kicker">Barter chat</p>
+            <h1 id="conversation-title">{% if user.pk == barter.sender_id %}{{ barter.recipient.username }}{% else %}{{ barter.sender.username }}{% endif %}</h1>
+            <p class="bc-subtitle">Your conversation about {{ barter.requested_skill.title }}</p>
           </div>
-          {{ chat_message.content|linebreaks }}
+        </div>
+        <span class="bc-status">{{ barter.get_status_display }} barter</span>
+      </header>
+      <div class="bc-toolbar">
+        <span>Just you and your exchange partner</span>
+        <a class="bc-refresh" data-chat-refresh href="{% url 'barters:chat' barter.pk %}"><span aria-hidden="true">↻</span> Refresh conversation</a>
+      </div>
+      <div class="bc-thread" data-chat-thread tabindex="0" role="region" aria-label="Conversation history, scroll to read earlier messages">
+      <ol class="bc-messages" aria-label="Conversation, oldest message first">
+      {% for chat_message in chat_messages %}
+        {% ifchanged chat_message.created_at|date:'Y-m-d' %}
+          <li class="bc-day"><span>{{ chat_message.created_at|date:'l, j F Y' }}</span></li>
+        {% endifchanged %}
+        <li class="bc-message {% if chat_message.sender_id == user.pk %}bc-sent{% else %}bc-received{% endif %}">
+          <div class="bc-bubble">
+            <span class="bc-sender">{% if chat_message.sender_id == user.pk %}You{% else %}{{ chat_message.sender.username }}{% endif %}</span>
+            <div class="bc-message-text">{{ chat_message.content|linebreaksbr }}</div>
+            <time datetime="{{ chat_message.created_at|date:'c' }}" title="{{ chat_message.created_at|date:'j M Y, H:i:s T' }}">{{ chat_message.created_at|date:'H:i T' }}</time>
+          </div>
         </li>
       {% empty %}
-        <li class="dashboard-card text-muted mb-4">No messages yet. Start the conversation below.</li>
+        <li class="bc-empty">
+          <div class="bc-empty-art" aria-hidden="true"><span>Hello.</span><span>Let's learn ↗</span></div>
+          <h2>Good exchanges start here.</h2>
+          <p>No messages yet. Start the conversation below.</p>
+          <p>Share what you'd like to learn, ask a question, or find a time that works for you both.</p>
+        </li>
       {% endfor %}
     </ol>
-    <div class="dashboard-card chat-composer">
-      <h2 class="h4">Send a message</h2>
-      <form method="post" action="{% url 'barters:chat' barter.pk %}">
+      </div>
+    <div class="bc-composer">
+      <form method="post" action="{% url 'barters:chat' barter.pk %}" data-chat-form>
         {% csrf_token %}
         {% include 'ui/form_fields.html' %}
-        <button type="submit" class="btn btn-primary mt-3">Send message</button>
+        <div class="bc-compose-actions">
+          <div class="bc-compose-guidance">
+            <span data-chat-count hidden></span>
+            <span data-chat-keyboard hidden>Enter to send · Shift+Enter for a new line</span>
+          </div>
+          <button type="submit" class="btn btn-primary bc-send">Send message <span aria-hidden="true">↗</span></button>
+        </div>
+        <p class="bc-feedback" data-chat-feedback role="status" aria-live="polite"></p>
       </form>
     </div>
+    </section>
+    <aside class="bc-context" aria-label="Exchange context and next steps">
+      <div class="bc-exchange">
+        <span class="bc-exchange-icon" aria-hidden="true">↔</span>
+        <p class="bc-kicker">The shared goal</p>
+        <h2>A skill worth <br>talking about.</h2>
+        <div class="bc-skill"><span>Requested skill</span>{% include 'ui/skill_reference.html' with skill=barter.requested_skill %}</div>
+        <dl><div><dt>Requested by</dt><dd>{{ barter.sender.username }}</dd></div><div><dt>Shared by</dt><dd>{{ barter.recipient.username }}</dd></div></dl>
+      </div>
+      <div class="bc-next">
+        <p class="bc-kicker">From conversation to connection</p>
+        <h2>Make time to learn.</h2>
+        <p>Agree on the details here, then use your session workspace to propose a time and confirm completion.</p>
+        <a class="btn btn-primary" href="{% url 'barters:sessions' barter.pk %}">Sessions &amp; completion <span aria-hidden="true">↗</span></a>
+        <a class="btn btn-outline-primary" href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; history</a>
+      </div>
+      <p class="bc-refresh-note">Messages appear when you send or refresh this page. Your conversation is only available to the participants of this accepted barter.</p>
+    </aside>
   </div>
 </section>
 {% endblock %}
