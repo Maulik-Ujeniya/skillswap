@@ -1,5 +1,5 @@
 {% if proposal.settled_at %}
-  <p><strong>Completion progress: 2 of 2 confirmed.</strong></p>
+  <p class="ss-completion-progress"><strong>Completion progress: 2 of 2 confirmed.</strong></p>
   <p class="text-success">Credit transfer: complete. {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} transferred from {{ proposal.learner.username }} to {{ proposal.provider.username }} on {{ proposal.settled_at|date:'j M Y, H:i' }} {{ time_zone }}.</p>
   <p>No further completion action is needed. This session cannot transfer credits again.</p>
   <p><strong>Next:</strong> <a href="{% url 'credits:wallet' %}#transaction-history">View your transaction history</a>.</p>
@@ -41,7 +41,7 @@
     <p><strong>Next:</strong> <a href="#propose-session">Propose another session</a> if you still want to exchange this skill.</p>
   {% elif proposal.status == 'confirmed' and proposal.has_credit_terms %}
     <p><strong>Session agreed.</strong> Both participants agreed to the skill, roles, duration and time.</p>
-    <p><strong>Completion progress: {% if proposal.provider_completed_at and proposal.learner_completed_at %}2{% elif proposal.provider_completed_at or proposal.learner_completed_at %}1{% else %}0{% endif %} of 2 confirmed.</strong></p>
+    <p class="ss-completion-progress"><strong>Completion progress: {% if proposal.provider_completed_at and proposal.learner_completed_at %}2{% elif proposal.provider_completed_at or proposal.learner_completed_at %}1{% else %}0{% endif %} of 2 confirmed.</strong></p>
     <ul>
       <li>{{ proposal.provider.username }} (provider): {% if proposal.provider_completed_at %}completion confirmed on {{ proposal.provider_completed_at|date:'j M Y, H:i' }} {{ time_zone }}{% else %}completion not yet confirmed{% endif %}.</li>
       <li>{{ proposal.learner.username }} (learner): {% if proposal.learner_completed_at %}completion confirmed on {{ proposal.learner_completed_at|date:'j M Y, H:i' }} {{ time_zone }}{% else %}completion not yet confirmed{% endif %}.</li>
