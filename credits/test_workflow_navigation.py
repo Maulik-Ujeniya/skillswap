@@ -1,4 +1,5 @@
 from datetime import timedelta
+from re import escape
 
 from django.test import TestCase
 from django.urls import reverse
@@ -34,7 +35,10 @@ class SessionWorkflowNavigationTests(CreditFixtures, TestCase):
             self.assertContains(response, "confirm completion and track the credit transfer")
             self.assertContains(response, 'href="' + self.history + '"')
         response = self.client.get(reverse("barters:chat", args=[self.accepted.pk]))
-        self.assertContains(response, 'href="' + self.url + '">Sessions &amp; completion</a>')
+        self.assertRegex(
+            response.content.decode(),
+            rf'<a\b[^>]*\bhref="{escape(self.url)}"[^>]*>\s*Sessions &amp; completion\b',
+        )
         response = self.client.get(reverse("credits:wallet"))
         self.assertContains(response, 'id="transaction-history"')
         self.assertContains(response, "Each participant confirms completion there after its scheduled end time.")

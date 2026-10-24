@@ -178,7 +178,7 @@ class PlatformPresentationTests(ReviewFixtures, TestCase):
         send_barter_message(request_id=self.accepted.pk, sender=self.sender, content='<script>private</script>')
         self.client.force_login(self.sender)
         response = self.client.get(f'/barters/{self.accepted.pk}/chat/')
-        self.assertContains(response, 'is-own')
+        self.assertContains(response, '<span class="bc-sender">You</span>', html=True)
         self.assertContains(response, '&lt;script&gt;private&lt;/script&gt;')
         self.assertNotContains(response, '<script>private</script>')
         self.client.force_login(self.root)
