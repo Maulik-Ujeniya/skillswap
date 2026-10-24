@@ -1,0 +1,141 @@
+/* My Barter Requests only. Status and action rules remain in the existing workflow. */
+.barter-workspace .br-shell { max-width:var(--shell-width); padding:36px clamp(20px,3.3vw,48px) 60px; }
+.barter-workspace .br-shell * { min-width:0; }
+.barter-workspace .eyebrow,.barter-workspace .br-card-label { text-transform:uppercase; font-size:10px; font-weight:700; letter-spacing:1.5px; color:var(--muted); }
+.barter-workspace .br-overview { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(270px,1fr); gap:24px; }
+.barter-workspace .br-hero { display:grid; grid-template-columns:minmax(0,1fr) 190px; align-items:center; gap:22px; padding:38px; border:1px solid #42674f; border-radius:28px; background:radial-gradient(ellipse at 100% 0%,#46734b66,transparent 75%),var(--forest); color:var(--on-forest); overflow:hidden; --focus:#d4f287; }
+.barter-workspace .br-hero .eyebrow { color:#c7decd; margin:0 0 18px; }
+.barter-workspace .br-hero h1 { font-size:15px; font-weight:600; letter-spacing:0; line-height:1.4; margin:0 0 24px; }
+.barter-workspace .br-hero h1 > span { display:block; font-size:clamp(38px,4vw,58px); font-weight:750; letter-spacing:-.055em; line-height:1.02; margin-top:18px; color:#d4f287; }
+.barter-workspace .br-hero p:not(.eyebrow) { color:#c7decd; font-size:14px; line-height:1.8; max-width:460px; margin-bottom:26px; }
+.barter-workspace .br-lime { color:#163025; background:#d4f287; border:1px solid #d4f287; gap:28px; }
+.barter-workspace .br-lime:hover { color:#163025; background:#e1ffa0; border-color:#e1ffa0; }
+.barter-workspace .br-exchange-art { position:relative; height:260px; }
+.barter-workspace .br-exchange-art > span:not(:nth-child(2)) { position:absolute; display:flex; flex-direction:column; justify-content:space-between; width:125px; height:144px; padding:20px; border:1px solid #a7bf8c; border-radius:22px; background:#e9f2d5; color:#193b27; font-size:12px; font-weight:700; letter-spacing:1px; box-shadow:0 12px 24px #00000015; }
+.barter-workspace .br-exchange-art > span:first-child { transform:rotate(-13deg); left:0; top:8px; }
+.barter-workspace .br-exchange-art > span:last-child { transform:rotate(12deg); right:0; bottom:0; background:#f0c6a8; border-color:#d7b79d; }
+.barter-workspace .br-exchange-art > span > span { font-size:52px; line-height:1; font-weight:400; }
+.barter-workspace .br-exchange-art > span:nth-child(2) { position:absolute; top:104px; left:76px; z-index:1; border:1px solid #728d68; background:#174932; color:#d4f287; display:grid; place-items:center; width:58px; height:58px; border-radius:50%; font-size:32px; }
+.barter-workspace .br-summary { display:flex; flex-direction:column; padding:30px; border-radius:28px; border:1px solid #d7b79d; background:var(--apricot); color:#3e352a; }
+.barter-workspace .br-summary-top { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+.barter-workspace .br-summary h2 { font-size:17px; font-weight:700; margin:0; letter-spacing:-.4px; }
+.barter-workspace .br-summary-top > span { font-size:30px; }
+.barter-workspace .br-total { font-size:96px; font-weight:750; line-height:1; letter-spacing:-.07em; margin:24px 0; }
+.barter-workspace .br-total > span { display:block; font-size:12px; font-weight:600; letter-spacing:0; margin-top:10px; }
+.barter-workspace .br-summary dl { display:flex; gap:26px; margin:0 0 20px; padding:18px 0; border-top:1px solid #8d715950; border-bottom:1px solid #8d715950; }
+.barter-workspace .br-summary dl > div { flex:1; }
+.barter-workspace .br-summary dt { font-size:11px; font-weight:500; margin-bottom:8px; }
+.barter-workspace .br-summary dd { font-size:26px; line-height:1; font-weight:700; margin:0; }
+.barter-workspace .br-summary > p:last-child { font-size:12px; line-height:1.8; margin:0; }
+.barter-workspace .br-section-nav { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:24px 0; margin-bottom:16px; border-bottom:1px solid var(--line); }
+.barter-workspace .br-section-nav a { display:inline-flex; align-items:center; gap:12px; min-height:48px; padding:10px 16px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); text-decoration:none; font-size:13px; font-weight:650; }
+.barter-workspace .br-section-nav a:hover { border-color:var(--brand); background:var(--surface-soft); }
+.barter-workspace .br-section-nav a > span { display:grid; place-items:center; min-width:26px; padding:2px 6px; border-radius:7px; background:var(--accent-soft); color:var(--brand); font-size:11px; }
+.barter-workspace .br-section-nav a.br-wallet-link { margin-left:auto; background:transparent; }
+.barter-workspace .br-section { display:grid; grid-template-columns:230px minmax(0,1fr); gap:32px; margin-top:36px; scroll-margin-top:28px; }
+.barter-workspace .br-section + .br-section { border-top:1px solid var(--line); margin-top:44px; padding-top:40px; }
+.barter-workspace .br-section-heading { align-self:start; }
+.barter-workspace .br-direction { display:grid; place-items:center; width:62px; height:62px; border:1px solid var(--line); border-radius:20px; background:var(--accent-soft); color:var(--brand); font-size:34px; margin-bottom:24px; }
+.barter-workspace .br-outgoing .br-direction { background:var(--apricot); color:#3e352a; border-color:#d7b79d; }
+.barter-workspace .br-section-heading .eyebrow { font-size:9px; margin-bottom:14px; }
+.barter-workspace .br-section-heading h2 { display:flex; align-items:center; flex-wrap:wrap; gap:14px; font-size:33px; line-height:1.1; letter-spacing:-.04em; font-weight:730; margin:0 0 22px; }
+.barter-workspace .br-section-heading h2 > span { font-size:13px; letter-spacing:0; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.barter-workspace .br-section-heading > p:not(.eyebrow) { font-size:13px; color:var(--muted); line-height:1.9; margin:0 0 22px; }
+.barter-workspace .br-section-hint { display:block; padding-top:20px; border-top:1px solid var(--line); font-size:11px; color:var(--muted); line-height:1.8; }
+.barter-workspace .br-request-list { display:flex; flex-direction:column; gap:24px; }
+.barter-workspace .br-request-card { overflow:hidden; border:1px solid var(--line); border-radius:24px; background:var(--surface); overflow-wrap:anywhere; }
+.barter-workspace .br-card-header { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:22px 26px; border-bottom:1px solid var(--line); background:var(--surface-soft); }
+.barter-workspace .br-counterpart { display:flex; align-items:center; gap:14px; }
+.barter-workspace .br-avatar { display:grid; place-items:center; width:46px; height:46px; flex-shrink:0; border:1px solid var(--line); border-radius:15px; background:var(--accent-soft); color:var(--brand); font-size:20px; font-weight:700; }
+.barter-workspace .br-outgoing .br-avatar { background:var(--apricot); color:#3e352a; }
+.barter-workspace .br-counterpart .br-card-label { font-size:9px; letter-spacing:1px; }
+.barter-workspace .br-counterpart p { margin:5px 0 0; font-size:15px; font-weight:700; }
+.barter-workspace .br-card-header > .ui-badge { flex-shrink:0; }
+.barter-workspace .br-card-layout { display:grid; grid-template-columns:minmax(0,1fr) 245px; }
+.barter-workspace .br-card-main { padding:28px; }
+.barter-workspace .br-card-main > .br-card-label { margin:0 0 12px; font-size:9px; }
+.barter-workspace .br-card-main h3 { font-size:27px; font-weight:730; letter-spacing:-.04em; line-height:1.18; margin:0 0 14px; }
+.barter-workspace .br-card-main h3 a { color:var(--ink); text-decoration:none; }
+.barter-workspace .br-card-main h3 a:hover { color:var(--brand); text-decoration:underline; }
+.barter-workspace .br-hidden-label { font-size:12px; font-weight:500; letter-spacing:0; }
+.barter-workspace .br-participants { font-size:11px; color:var(--muted); margin-bottom:24px; }
+.barter-workspace .br-offer { display:flex; gap:12px; align-items:flex-start; padding:15px; border:1px solid var(--line); border-radius:14px; background:var(--surface-soft); }
+.barter-workspace .br-offer > span { color:var(--brand); font-size:22px; line-height:1.3; }
+.barter-workspace .br-offer p { font-size:12px; line-height:1.8; margin:0; }
+.barter-workspace .br-offer strong { display:block; color:var(--muted); font-size:10px; font-weight:600; margin-bottom:4px; }
+.barter-workspace .br-message { padding:24px 0; }
+.barter-workspace .br-message .br-card-label { display:block; font-size:9px; margin-bottom:12px; }
+.barter-workspace .br-message p { font-size:13px; line-height:1.9; margin:0 0 12px; }
+.barter-workspace .br-message p:last-child { margin-bottom:0; }
+.barter-workspace .br-timestamps { display:flex; flex-wrap:wrap; gap:14px 28px; padding-top:18px; border-top:1px solid var(--line); margin:0; }
+.barter-workspace .br-timestamps dt { font-size:10px; font-weight:500; color:var(--muted); margin-bottom:5px; }
+.barter-workspace .br-timestamps dd { font-size:11px; color:var(--muted); margin:0; }
+.barter-workspace .br-card-actions { display:flex; flex-direction:column; align-items:stretch; padding:28px 24px; border-left:1px solid var(--line); background:var(--surface-soft); gap:12px; }
+.barter-workspace .br-next-label { font-size:14px; font-weight:700; margin:0; }
+.barter-workspace .br-action-help { font-size:12px; line-height:1.9; color:var(--muted); margin:0 0 8px; }
+.barter-workspace .br-card-actions .btn { width:100%; min-height:46px; font-size:12px; justify-content:center; padding:12px; }
+.barter-workspace .br-decision-buttons { display:flex; flex-direction:column; gap:10px; }
+.barter-workspace .br-decision-buttons form { margin:0; }
+.barter-workspace .br-locked-note { font-size:10px; line-height:1.8; color:var(--muted); border-top:1px solid var(--line); padding-top:18px; margin:10px 0 0; }
+.barter-workspace .br-request-card[data-status='pending'] { border-top:3px solid var(--brand); }
+.barter-workspace .br-request-card[data-status='accepted'] { border-top:3px solid var(--success); }
+.barter-workspace .br-request-card[data-status='rejected'] { border-top:3px solid var(--danger); }
+.barter-workspace .br-request-card[data-status='cancelled'] { border-top:3px solid var(--control-line); }
+.barter-workspace .br-request-card[data-status='accepted'] .br-card-actions { background:var(--accent-soft); }
+.barter-workspace .br-empty { border:1px dashed var(--control-line); border-radius:24px; padding:38px; background:var(--surface); }
+.barter-workspace .br-empty > span { display:inline-grid; place-items:center; width:58px; height:58px; border-radius:18px; background:var(--surface-soft); color:var(--brand); font-size:32px; margin-bottom:24px; }
+.barter-workspace .br-empty h3 { font-size:29px; font-weight:700; letter-spacing:-.04em; margin:0 0 18px; }
+.barter-workspace .br-empty p { font-size:14px; line-height:1.8; }
+.barter-workspace .br-muted { color:var(--muted); }
+.barter-workspace .br-empty .btn { font-size:13px; margin-top:12px; gap:18px; }
+.barter-workspace .br-first-step { display:flex; align-items:center; gap:24px; background:var(--accent-soft); border:1px solid var(--line); border-radius:22px; padding:28px; margin-top:24px; }
+.barter-workspace .br-first-step > span { color:var(--brand); font-size:62px; }
+.barter-workspace .br-first-step h2 { font-size:24px; font-weight:700; letter-spacing:-.03em; margin:0 0 10px; }
+.barter-workspace .br-first-step p { color:var(--muted); font-size:13px; line-height:1.8; margin:0; }
+.barter-workspace .br-first-step > .btn { margin-left:auto; flex-shrink:0; }
+.barter-workspace .br-workflow-note { display:flex; align-items:center; justify-content:space-between; gap:28px; padding-top:30px; margin-top:40px; border-top:1px solid var(--line); }
+.barter-workspace .br-workflow-note h2 { font-size:18px; font-weight:700; margin:0 0 10px; }
+.barter-workspace .br-workflow-note p { max-width:720px; color:var(--muted); font-size:13px; line-height:1.9; margin:0; }
+.barter-workspace .br-workflow-note > .btn { flex-shrink:0; font-size:13px; }
+@media (max-width:1100px) {
+  .barter-workspace .br-hero { grid-template-columns:minmax(0,1fr); padding:30px; }
+  .barter-workspace .br-exchange-art { display:none; }
+  .barter-workspace .br-section { grid-template-columns:190px minmax(0,1fr); gap:24px; }
+  .barter-workspace .br-card-layout { grid-template-columns:minmax(0,1fr); }
+  .barter-workspace .br-card-actions { border-left:0; border-top:1px solid var(--line); padding:24px; }
+  .barter-workspace .br-decision-buttons { flex-direction:row; }
+  .barter-workspace .br-decision-buttons form { flex:1; }
+  .barter-workspace .br-card-main { padding:24px; }
+  .barter-workspace .br-section-heading h2 { font-size:30px; }
+}
+@media (max-width:700px) {
+  .barter-workspace .br-shell { padding-block:24px 42px; }
+  .barter-workspace .br-overview,.barter-workspace .br-section { grid-template-columns:minmax(0,1fr); gap:20px; }
+  .barter-workspace .br-hero { padding:28px 24px; border-radius:24px; }
+  .barter-workspace .br-hero h1 > span { font-size:43px; }
+  .barter-workspace .br-hero p:not(.eyebrow) { font-size:13px; }
+  .barter-workspace .br-summary { padding:26px 24px; border-radius:24px; }
+  .barter-workspace .br-total { font-size:78px; }
+  .barter-workspace .br-section-nav { gap:10px; padding-block:20px; }
+  .barter-workspace .br-section-nav a { flex:1; justify-content:center; font-size:12px; padding:10px 12px; gap:9px; }
+  .barter-workspace .br-section-nav a.br-wallet-link { flex-basis:100%; margin-left:0; justify-content:space-between; }
+  .barter-workspace .br-section { margin-top:26px; }
+  .barter-workspace .br-direction { width:46px; height:46px; font-size:28px; border-radius:14px; margin-bottom:18px; }
+  .barter-workspace .br-section-heading h2 { margin-bottom:16px; font-size:32px; }
+  .barter-workspace .br-section-heading > p:not(.eyebrow) { margin-bottom:14px; }
+  .barter-workspace .br-section-hint { border:0; padding:0; }
+  .barter-workspace .br-card-header { padding:20px; gap:12px; }
+  .barter-workspace .br-counterpart { gap:10px; }
+  .barter-workspace .br-avatar { width:40px; height:40px; border-radius:13px; font-size:18px; }
+  .barter-workspace .br-counterpart p { font-size:14px; }
+  .barter-workspace .br-card-main { padding:24px 20px; }
+  .barter-workspace .br-card-main h3 { font-size:27px; }
+  .barter-workspace .br-card-actions { padding:22px 20px; }
+  .barter-workspace .br-empty { padding:28px 24px; }
+  .barter-workspace .br-empty h3 { font-size:27px; }
+  .barter-workspace .br-first-step,.barter-workspace .br-workflow-note { flex-direction:column; align-items:flex-start; gap:20px; }
+  .barter-workspace .br-first-step { padding:26px 24px; }
+  .barter-workspace .br-first-step > .btn { margin-left:0; width:100%; justify-content:space-between; }
+  .barter-workspace .br-workflow-note > .btn { width:100%; justify-content:space-between; }
+}
+@media (prefers-reduced-motion:reduce) { .barter-workspace .btn { transition:none; } .barter-workspace .btn:hover { transform:none; } }

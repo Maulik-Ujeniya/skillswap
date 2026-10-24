@@ -1,28 +1,18 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}My barter requests — SkillSwap{% endblock %}
+{% block page_class %} barter-workspace{% endblock %}
+{% block page_styles %}<link href="{% static 'css/barter-requests.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  <p class="eyebrow">Shared skills. Shared possibilities.</p>
-  <h1 class="auth-title">My Barter Requests</h1>
-  <p class="text-muted mb-4">Manage the requests you receive and the ones you send.</p>
-  <p>For an accepted request, choose <strong>Sessions &amp; completion</strong> to schedule a lesson or confirm that it is complete.</p>
-  <p class="mb-4"><a href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a></p>
-  <h2 class="h3 mb-3">Incoming</h2>
-  <div class="row g-4 mb-5">
-    {% for barter in incoming_requests %}
-      {% include 'barters/_request_card.html' with incoming=True %}
-    {% empty %}
-      <div class="col-12"><p class="dashboard-card text-muted mb-0">No incoming requests yet.</p></div>
-    {% endfor %}
-  </div>
-  <h2 class="h3 mb-3">Outgoing</h2>
-  <div class="row g-4 mb-4">
-    {% for barter in outgoing_requests %}
-      {% include 'barters/_request_card.html' with incoming=False %}
-    {% empty %}
-      <div class="col-12"><p class="dashboard-card text-muted mb-0">No outgoing requests yet. <a href="{% url 'skills:list' %}">Explore skills to request.</a></p></div>
-    {% endfor %}
-  </div>
-  <a href="{% url 'accounts:dashboard' %}">Back to dashboard</a>
+<section class="container br-shell" aria-labelledby="requests-heading">
+{% with incoming_total=incoming_requests|length outgoing_total=outgoing_requests|length %}
+  <div class="br-overview"><header class="br-hero"><div><p class="eyebrow">Shared skills. Shared possibilities.</p><h1 id="requests-heading">My Barter Requests<span>Good things<br>go both ways.</span></h1><p>Manage the requests you receive and the ones you send. A conversation today could be your next great exchange.</p><a class="btn br-lime" href="{% url 'skills:list' %}">Explore Skills {% include 'ui/icon.html' with name='arrow' %}</a></div><div class="br-exchange-art" aria-hidden="true"><span>GIVE<span>↗</span></span><span>⇄</span><span>GROW<span>✳</span></span></div></header>
+  <aside class="br-summary" aria-labelledby="summary-heading"><div class="br-summary-top"><h2 id="summary-heading">Your exchange space</h2><span aria-hidden="true">⇄</span></div><p class="br-total">{{ incoming_total|add:outgoing_total }}<span>request{{ incoming_total|add:outgoing_total|pluralize }} in your space</span></p><dl><div><dt>Incoming</dt><dd>{{ incoming_total }}</dd></div><div><dt>Outgoing</dt><dd>{{ outgoing_total }}</dd></div></dl><p>Only requests you’re part of.<br>Newest first in each section.</p></aside></div>
+  <nav class="br-section-nav" aria-label="Request sections"><a href="#incoming">{% include 'ui/icon.html' with name='arrow' %} Incoming <span>{{ incoming_total }}</span></a><a href="#outgoing">{% include 'ui/icon.html' with name='arrow' %} Outgoing <span>{{ outgoing_total }}</span></a><a class="br-wallet-link" href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history {% include 'ui/icon.html' with name='arrow' %}</a></nav>
+  {% if not incoming_total and not outgoing_total %}<aside class="br-first-step"><span aria-hidden="true">✳</span><div><h2>Your next exchange starts with curiosity.</h2><p>No requests yet. Explore a skill you’d like to learn and send its owner a thoughtful request.</p></div><a class="btn btn-primary" href="{% url 'skills:list' %}">Find a skill {% include 'ui/icon.html' with name='arrow' %}</a></aside>{% endif %}
+  <section id="incoming" class="br-section" aria-labelledby="incoming-heading"><header class="br-section-heading"><span class="br-direction" aria-hidden="true">↙</span><p class="eyebrow">Someone sees your potential</p><h2 id="incoming-heading">Incoming<span>{{ incoming_total }}</span></h2><p>Requests for something you can share. Review the offer, then decide what feels right.</p><span class="br-section-hint">Pending requests need your decision.</span></header><div class="br-request-list">{% for barter in incoming_requests %}{% include 'barters/_request_card.html' with incoming=True %}{% empty %}<div class="br-empty"><span aria-hidden="true">↙</span><h3>Room for a new connection.</h3><p>No incoming requests yet.</p><p class="br-muted">Keep your skills current so others can discover what you can share.</p><a class="btn btn-outline-primary" href="{% url 'skills:my_skills' %}">Manage My Skills {% include 'ui/icon.html' with name='arrow' %}</a></div>{% endfor %}</div></section>
+  <section id="outgoing" class="br-section br-outgoing" aria-labelledby="outgoing-heading"><header class="br-section-heading"><span class="br-direction" aria-hidden="true">↗</span><p class="eyebrow">Follow your curiosity</p><h2 id="outgoing-heading">Outgoing<span>{{ outgoing_total }}</span></h2><p>Skills you’d like to learn, and the connections you’ve set in motion.</p><span class="br-section-hint">Pending requests await the other participant.</span></header><div class="br-request-list">{% for barter in outgoing_requests %}{% include 'barters/_request_card.html' with incoming=False %}{% empty %}<div class="br-empty"><span aria-hidden="true">↗</span><h3>Make the first move.</h3><p>No outgoing requests yet.</p><p class="br-muted">Find a skill that sparks your interest and start an exchange.</p><a class="btn btn-primary" href="{% url 'skills:list' %}">Explore skills to request. {% include 'ui/icon.html' with name='arrow' %}</a></div>{% endfor %}</div></section>
+  <aside class="br-workflow-note"><div><h2>Accepted? Make time for it.</h2><p>For an accepted request, choose <strong>Sessions &amp; completion</strong> to schedule a lesson or confirm that it is complete. Your wallet keeps the transaction history.</p></div><a class="btn btn-outline-primary" href="{% url 'accounts:dashboard' %}">Back to dashboard {% include 'ui/icon.html' with name='arrow' %}</a></aside>
+{% endwith %}
 </section>
 {% endblock %}
