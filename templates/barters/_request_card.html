@@ -1,29 +1,14 @@
-<div class="col-12 col-xl-6">
-  <article id="barter-{{ barter.pk }}" class="dashboard-card request-card h-100 listing-copy" data-status="{{ barter.status }}">
-    <p>{% include 'ui/badge.html' with value=barter.status label=barter.get_status_display %}</p>
-    <h3 class="h4">{% if not barter.requested_skill.is_hidden or user.pk == barter.requested_skill.owner_id %}<a href="{{ barter.requested_skill.get_absolute_url }}">{{ barter.requested_skill.title }}</a>{% else %}{{ barter.requested_skill.title }} <span class="small text-muted">(listing hidden)</span>{% endif %}</h3>
-    <p class="text-muted">From {{ barter.sender.username }} to {{ barter.recipient.username }}</p>
-    <p><strong>Offered skill:</strong> {% if barter.offered_skill %}{% if not barter.offered_skill.is_hidden or user.pk == barter.offered_skill.owner_id %}<a href="{{ barter.offered_skill.get_absolute_url }}">{{ barter.offered_skill.title }}</a>{% else %}{{ barter.offered_skill.title }} (listing hidden){% endif %}{% else %}No skill offered.{% endif %}</p>
-    {{ barter.message|linebreaks }}
-    <p class="small text-muted">Sent {{ barter.created_at|date:'j M Y, H:i' }} · Updated {{ barter.updated_at|date:'j M Y, H:i' }}</p>
-    {% if barter.status == 'pending' %}
-      <div class="d-flex flex-wrap align-items-center gap-3">
-        {% if incoming %}
-          <form method="post" action="{% url 'barters:accept' barter.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Accept</button></form>
-          <form method="post" action="{% url 'barters:reject' barter.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger">Reject</button></form>
-        {% else %}
-          <form method="post" action="{% url 'barters:cancel' barter.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger">Cancel request</button></form>
-        {% endif %}
-      </div>
-    {% endif %}
-    {% if barter.status == 'accepted' %}
-      <p>Next: open Sessions to agree on a lesson, confirm completion and track the credit transfer.</p>
-      <div class="d-flex flex-wrap gap-3 align-items-center">
-        <a class="btn btn-primary" href="{% url 'barters:sessions' barter.pk %}">Sessions &amp; completion</a>
-        <a href="{% url 'barters:chat' barter.pk %}">Chat</a>
-      </div>
-    {% else %}
-      <p class="text-muted mt-3 mb-0">Sessions become available after a barter request is accepted.</p>
-    {% endif %}
-  </article>
-</div>
+<article id="barter-{{ barter.pk }}" class="br-request-card request-card listing-copy" data-status="{{ barter.status }}" aria-labelledby="barter-title-{{ barter.pk }}">
+  <header class="br-card-header"><div class="br-counterpart"><span class="br-avatar" aria-hidden="true">{% if incoming %}{{ barter.sender.username|first|upper }}{% else %}{{ barter.recipient.username|first|upper }}{% endif %}</span><div><span class="br-card-label">{% if incoming %}Received from{% else %}Sent to{% endif %}</span><p>{% if incoming %}{{ barter.sender.username }}{% else %}{{ barter.recipient.username }}{% endif %}</p></div></div>{% include 'ui/badge.html' with value=barter.status label=barter.get_status_display %}</header>
+  <div class="br-card-layout"><div class="br-card-main"><p class="br-card-label">Requested skill</p><h3 id="barter-title-{{ barter.pk }}">{% if not barter.requested_skill.is_hidden or user.pk == barter.requested_skill.owner_id %}<a href="{{ barter.requested_skill.get_absolute_url }}">{{ barter.requested_skill.title }}</a>{% else %}{{ barter.requested_skill.title }} <span class="br-muted br-hidden-label">(listing hidden)</span>{% endif %}</h3>
+    <p class="br-participants">From {{ barter.sender.username }} to {{ barter.recipient.username }}</p><div class="br-offer"><span aria-hidden="true">⇄</span><p><strong>Offered skill:</strong> {% if barter.offered_skill %}{% if not barter.offered_skill.is_hidden or user.pk == barter.offered_skill.owner_id %}<a href="{{ barter.offered_skill.get_absolute_url }}">{{ barter.offered_skill.title }}</a>{% else %}{{ barter.offered_skill.title }} (listing hidden){% endif %}{% else %}No skill offered.{% endif %}</p></div>
+    <div class="br-message"><span class="br-card-label">{% if incoming %}Their message{% else %}Your message{% endif %}</span>{{ barter.message|linebreaks }}</div>
+    <dl class="br-timestamps"><div><dt>Sent</dt><dd><time datetime="{{ barter.created_at|date:'c' }}">{{ barter.created_at|date:'j M Y, H:i' }}</time></dd></div><div><dt>Updated</dt><dd><time datetime="{{ barter.updated_at|date:'c' }}">{{ barter.updated_at|date:'j M Y, H:i' }}</time></dd></div></dl>
+  </div><div class="br-card-actions" aria-label="Actions for request {{ barter.pk }}">
+    {% if barter.status == 'pending' %}<p class="br-next-label">{% if incoming %}Your next move{% else %}Waiting for a reply{% endif %}</p><p class="br-action-help">{% if incoming %}Want to exchange skills? Accept to unlock chat and sessions, or reject this request.{% else %}The recipient can accept or reject your request. You can cancel while it is pending.{% endif %}</p><div class="br-decision-buttons">{% if incoming %}<form method="post" action="{% url 'barters:accept' barter.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Accept</button></form><form method="post" action="{% url 'barters:reject' barter.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger">Reject</button></form>{% else %}<form method="post" action="{% url 'barters:cancel' barter.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger">Cancel request</button></form>{% endif %}</div>
+    {% elif barter.status == 'accepted' %}<p class="br-next-label">An exchange in the making</p><p class="br-action-help">Next: open Sessions to agree on a lesson, confirm completion and track the credit transfer.</p><a class="btn btn-primary" href="{% url 'barters:sessions' barter.pk %}">Sessions &amp; completion</a><a class="btn btn-outline-primary" href="{% url 'barters:chat' barter.pk %}">Chat</a>
+    {% elif barter.status == 'rejected' %}<p class="br-next-label">This request has closed</p><p class="br-action-help">This request was rejected. There are more skills and possibilities to explore.</p>
+    {% elif barter.status == 'cancelled' %}<p class="br-next-label">Request withdrawn</p><p class="br-action-help">The sender cancelled this request. No further decision is needed.</p>{% endif %}
+    {% if barter.status != 'accepted' %}<p class="br-locked-note">Sessions become available after a barter request is accepted.</p>{% endif %}
+  </div></div>
+</article>
