@@ -189,3 +189,89 @@ class SessionWorkflowNavigationTests(CreditFixtures, TestCase):
             self.client.get(reverse("credits:wallet"))
             self.client.get(reverse("barters:my_requests"))
         self.assertEqual(before, [list(model.objects.order_by("pk").values()) for model in models])
+
+
+class SessionPresentationTests(CreditFixtures, TestCase):
+    """Presentation-only contracts for the scheduling workspace and existing actions."""
+
+    def setUp(self):
+        self.url = reverse("barters:sessions", args=[self.accepted.pk])
+        self.client.force_login(self.sender)
+
+    def test_empty_workspace_has_real_count_existing_navigation_and_form_fields(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'class="ss-record-count">0 sessions')
+        self.assertContains(response, "No session proposals yet.")
+        self.assertContains(response, 'aria-current="page" href="' + self.url + '"')
+        for destination in [reverse("barters:my_requests") + f"#barter-{self.accepted.pk}",
+                            reverse("barters:chat", args=[self.accepted.pk]),
+                            reverse("credits:wallet") + "#transaction-history", "#propose-session", "#session-list"]:
+            self.assertContains(response, f'href="{destination}"')
+        self.assertContains(response, f'method="post" action="{self.url}"')
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+        for name in ["delivered_skill", "duration_hours", "scheduled_for"]:
+            self.assertContains(response, f'name="{name}"', count=1)
+            self.assertContains(response, f'for="id_{name}"', count=1)
+        self.assertContains(response, "Session date and time (UTC)")
+        self.assertContains(response, "Enter the time in UTC.")
+        self.assertContains(response, 'min="1" max="8"')
+        self.assertEqual(set(response.context["form"].fields["delivered_skill"].queryset), {self.requested, self.offered})
+
+    def test_invalid_proposal_retains_values_labels_errors_and_does_not_write(self):
+        before = BarterSession.objects.count()
+        response = self.client.post(self.url, {"delivered_skill": self.offered.pk, "duration_hours": "9", "scheduled_for": "2000-01-01T12:00"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(set(response.context["form"].errors), {"duration_hours", "scheduled_for"})
+        self.assertContains(response, 'role="alert"')
+        self.assertContains(response, 'aria-invalid="true"')
+        self.assertContains(response, 'href="#id_duration_hours"')
+        self.assertContains(response, 'value="2000-01-01T12:00"')
+        self.assertContains(response, 'value="9"')
+        self.assertEqual(response.context["form"]["delivered_skill"].value(), str(self.offered.pk))
+        self.assertEqual(BarterSession.objects.count(), before)
+
+    def test_real_states_and_settled_history_have_no_invented_legacy_terms(self):
+        from barters.test_scheduling import time_input
+
+        self.client.post(self.url, {"delivered_skill": self.requested.pk, "duration_hours": 1, "scheduled_for": time_input()})
+        pending = BarterSession.objects.get()
+        complete = self.ended(skill=self.offered)
+        confirm_completion(session_id=complete.pk, actor=self.sender)
+        confirm_completion(session_id=complete.pk, actor=self.recipient)
+        legacy = BarterSession.objects.create(barter_request=self.accepted, proposed_by=self.sender,
+                                             scheduled_for=timezone.now() - timedelta(days=2), status="confirmed")
+        before = [list(model.objects.order_by("pk").values()) for model in [BarterSession, Wallet, CreditTransaction]]
+        response = self.client.get(self.url)
+        self.assertContains(response, 'class="ss-record-count">3 sessions')
+        self.assertContains(response, 'data-state="pending"', count=1)
+        self.assertContains(response, 'data-state="completed"', count=1)
+        self.assertContains(response, 'data-state="confirmed"', count=1)
+        self.assertContains(response, self.offered.title)
+        self.assertContains(response, "Provider: sender (earns). Learner: recipient (pays).")
+        self.assertContains(response, "No duration, roles or credits have been assumed.")
+        self.assertContains(response, "Credit transfer: complete.")
+        self.assertNotContains(response, 'action="' + reverse("credits:complete", args=[complete.pk]) + '"')
+        self.assertNotContains(response, 'action="' + reverse("credits:complete", args=[legacy.pk]) + '"')
+        self.assertContains(response, f'id="session-{pending.pk}"')
+        self.assertEqual(before, [list(model.objects.order_by("pk").values()) for model in [BarterSession, Wallet, CreditTransaction]])
+
+    def test_long_and_html_like_titles_and_usernames_are_escaped(self):
+        self.requested.title = '<script>unsafe</script> ' + 'Long skill title ' * 5
+        self.requested.save(update_fields=["title"])
+        self.recipient.username = 'Member_' + 'x' * 140
+        self.recipient.save(update_fields=["username"])
+        response = self.client.get(self.url)
+        self.assertContains(response, "&lt;script&gt;unsafe&lt;/script&gt;")
+        self.assertNotContains(response, "<script>unsafe</script>")
+        self.assertContains(response, self.recipient.username)
+
+    def test_scoped_asset_does_not_change_chat_and_guests_or_nonparticipants_are_denied(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, "/static/css/sessions.css")
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertNotContains(self.client.get(reverse("barters:chat", args=[self.accepted.pk])), "/static/css/sessions.css")
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.post(self.url, {}).status_code, 404)
+        self.client.logout()
+        self.assertRedirects(self.client.get(self.url), reverse("accounts:login") + "?next=" + self.url)

@@ -1,45 +1,82 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Sessions &amp; completion - SkillSwap{% endblock %}
+{% block page_class %} sessions-workspace{% endblock %}
+{% block page_styles %}<link href="{% static 'css/sessions.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  <div class="profile-form-card mx-auto">
-    <p class="eyebrow">Your accepted barter</p>
-    <h1 class="auth-title">Sessions &amp; completion</h1>
-    <p class="listing-copy">Plan a session for {% include 'ui/skill_reference.html' with skill=barter.requested_skill %} with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
-    <p class="text-muted">All times on this page are shown in {{ time_zone }}.</p>
-    <p>Agree to a session, attend it, then both confirm completion here after its scheduled end time. Credits transfer only after both completion confirmations succeed.</p>
-    <div class="d-flex flex-wrap gap-3 mb-4">
-      <a href="#session-list">View sessions &amp; completion progress</a>
-    </div>
+<section class="container-fluid ss-shell">
+  <div class="ss-back-nav">
+    <a class="btn btn-outline-primary" href="{% url 'barters:my_requests' %}#barter-{{ barter.pk }}"><span aria-hidden="true">←</span> My Barter Requests</a>
+    <a class="btn btn-outline-primary" href="{% url 'barters:chat' barter.pk %}">Back to chat <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="ss-overview">
+    <header class="ss-hero">
+      <div>
+        <p class="ss-eyebrow">Your accepted barter · Next, make it happen</p>
+        <h1>Sessions &amp; completion<span>Make time.<br>Make progress.</span></h1>
+        <p class="ss-intro">Plan a session for {% include 'ui/skill_reference.html' with skill=barter.requested_skill %} with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
+        <a class="btn ss-lime" href="#session-list">View sessions &amp; completion progress <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="ss-calendar-art" aria-hidden="true"><span>MAKE ROOM FOR</span><strong>↗</strong><span>something new.</span></div>
+    </header>
+    <aside class="ss-exchange-guide" aria-label="Time and credit rules">
+      <span class="ss-guide-symbol" aria-hidden="true">◷</span>
+      <p class="ss-eyebrow">A shared plan. A fair exchange.</p>
+      <h2>Your time has value.</h2>
+      <p class="ss-credit-equation">1 hour <span aria-hidden="true">↔</span> 1 credit</p>
+      <p>Agree to a session, attend it, then both confirm completion here after its scheduled end time. Credits transfer only after both completion confirmations succeed.</p>
+      <p class="ss-timezone">All times on this page are shown in {{ time_zone }}.</p>
+    </aside>
+  </div>
+  <div class="ss-journey">
     {% include 'ui/journey.html' with journey_step='sessions' %}
-    <div id="propose-session" class="dashboard-card mb-4">
-      <h2 class="h4">Propose a session</h2>
-      <p class="text-muted">Choose the skill and duration. Its owner provides the lesson; the other participant learns and pays 1 credit per hour. The other participant must agree to these terms.</p>
+  </div>
+  <div class="ss-workspace">
+    <aside id="propose-session" class="ss-proposal" aria-labelledby="proposal-heading">
+      <div class="ss-proposal-heading"><span aria-hidden="true">+</span><p class="ss-eyebrow">Start with a possibility</p><h2 id="proposal-heading">Propose a session</h2></div>
+      <p>Choose the skill and duration. Its owner provides the lesson; the other participant learns and pays 1 credit per hour. The other participant must agree to these terms.</p>
       <form method="post" action="{% url 'barters:sessions' barter.pk %}">
         {% csrf_token %}
-        {% include 'ui/form_fields.html' %}
-        <button type="submit" class="btn btn-primary mt-3">Propose session</button>
+        {% if form.errors %}<div class="form-error-summary" role="alert" tabindex="-1"><h3 class="h6">Please check the details below.</h3>{{ form.non_field_errors }}<ul>{% for field in form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors.0 }}</a></li>{% endif %}{% endfor %}</ul></div>{% endif %}
+        <div class="ss-form-step"><p class="ss-step-label"><span>01</span> What will you share?</p>{% include 'ui/field.html' with field=form.delivered_skill %}</div>
+        <div class="ss-form-step"><p class="ss-step-label"><span>02</span> How much time?</p>{% include 'ui/field.html' with field=form.duration_hours %}</div>
+        <div class="ss-form-step"><p class="ss-step-label"><span>03</span> When works for you?</p>{% include 'ui/field.html' with field=form.scheduled_for %}</div>
+        <button type="submit" class="btn btn-primary ss-propose-button">Propose session <span aria-hidden="true">↗</span></button>
+        <p class="ss-form-note">This proposes a time. It does not confirm a session or transfer credits.</p>
       </form>
-    </div>
-    <h2 id="session-list" class="h3 mb-3">Your sessions &amp; next actions</h2>
+    </aside>
+    <section id="session-list" class="ss-records" aria-labelledby="sessions-heading">
+      <div class="ss-list-heading"><div><p class="ss-eyebrow">From first plan to finished session</p><h2 id="sessions-heading">Your sessions &amp; next actions</h2></div><span class="ss-record-count">{{ session_proposals|length }} session{{ session_proposals|length|pluralize }}</span></div>
+      <div class="ss-session-list">
     {% for proposal in session_proposals %}
-      <article id="session-{{ proposal.pk }}" class="dashboard-card listing-copy mb-3">
-        <p>{% if proposal.settled_at %}{% include 'ui/badge.html' with value='completed' label='Completed' %}{% else %}{% include 'ui/badge.html' with value=proposal.status label=proposal.get_status_display %}{% endif %}</p>
-        <h3 class="h4"><time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}</h3>
-        <p>Proposed by {{ proposal.proposed_by.username }}.</p>
+      <article id="session-{{ proposal.pk }}" class="ss-session-card" data-state="{% if proposal.settled_at %}completed{% else %}{{ proposal.status }}{% endif %}">
+        <header class="ss-card-heading">
+          <div class="ss-date-tile" aria-hidden="true"><span>{{ proposal.scheduled_for|date:'M' }}</span><strong>{{ proposal.scheduled_for|date:'d' }}</strong><span>{{ proposal.scheduled_for|date:'Y' }}</span></div>
+          <div class="ss-card-title">
+            <p class="ss-status-row">{% if proposal.settled_at %}{% include 'ui/badge.html' with value='completed' label='Completed' %}{% else %}{% include 'ui/badge.html' with value=proposal.status label=proposal.get_status_display %}{% endif %}<span>Session #{{ proposal.pk }}</span></p>
+            <h3>{% if proposal.skill_title %}{{ proposal.skill_title }}{% else %}Session details{% endif %}</h3>
+            <p class="ss-scheduled"><time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}</p>
+          </div>
+        </header>
+        <div class="ss-card-details">
         {% if proposal.has_credit_terms %}
-          <p><strong>{{ proposal.skill_title }}</strong> · {{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }} · {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}</p>
-          <p>Provider: {{ proposal.provider.username }} (earns). Learner: {{ proposal.learner.username }} (pays).</p>
-          <p>Scheduled end: {{ proposal.ends_at|date:'j M Y, H:i' }} {{ time_zone }}.</p>
+          <dl class="ss-terms"><div><dt>Duration</dt><dd>{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>On completion</dt><dd>{{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>Scheduled end</dt><dd>{{ proposal.ends_at|date:'j M Y, H:i' }} {{ time_zone }}</dd></div></dl>
+          <p class="ss-roles">Provider: {{ proposal.provider.username }} (earns). Learner: {{ proposal.learner.username }} (pays).</p>
         {% elif proposal.settled_at %}
-          <p><strong>{{ proposal.skill_title }}</strong> &middot; {{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }}</p>
+          <p class="ss-roles">{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }} · Settled session history</p>
+        {% else %}
+          <p class="ss-legacy-note">Some original session terms are unavailable. No duration, roles or credits have been assumed.</p>
         {% endif %}
-        <div class="workflow-panel">{% include 'barters/_session_workflow.html' %}</div>
-        <p class="small text-muted mt-3">Last updated {{ proposal.updated_at|date:'j M Y, H:i' }} {{ time_zone }}</p>
+          <p class="ss-proposal-meta">Proposed by {{ proposal.proposed_by.username }}. <span>Created {{ proposal.created_at|date:'j M Y, H:i' }} {{ time_zone }}</span></p>
+        </div>
+        <div class="ss-workflow"><p class="ss-eyebrow">Progress &amp; your next step</p>{% include 'barters/_session_workflow.html' %}</div>
+        <footer class="ss-card-footer">Last updated {{ proposal.updated_at|date:'j M Y, H:i' }} {{ time_zone }}</footer>
       </article>
     {% empty %}
-      <p class="dashboard-card text-muted">No session proposals yet. Suggest a time above.</p>
+      <div class="ss-empty"><span aria-hidden="true">◷</span><p class="ss-eyebrow">Make room for a new skill</p><h3>Your next session starts with a plan.</h3><p>No session proposals yet. Suggest a time above.</p><p>Choose a skill, set aside some time, and invite your exchange partner to agree.</p><a class="btn btn-primary" href="#propose-session">Plan your first session <span aria-hidden="true">↗</span></a></div>
     {% endfor %}
+      </div>
+    </section>
   </div>
 </section>
 {% endblock %}
