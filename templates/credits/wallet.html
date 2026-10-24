@@ -1,28 +1,68 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Your wallet — SkillSwap{% endblock %}
+{% block page_class %} wallet-workspace{% endblock %}
+{% block page_styles %}<link href="{% static 'css/wallet.css' %}" rel="stylesheet">{% endblock %}
 {% block content %}
-<section class="container auth-section">
-  <div class="dashboard-card">
-    <p class="eyebrow">Your time credits</p>
-    <h1 class="auth-title">Your wallet</h1>
-    <div class="wallet-summary"><div class="wallet-balance"><p class="eyebrow">Available balance</p><strong>{{ wallet.balance }}</strong><span>credit{{ wallet.balance|pluralize }}</span></div><div><h2 class="h4">Your time has value.</h2><p>One completed hour earns the provider 1 credit, paid by the learner. Both participants must confirm completion. Every account receives 5 welcome credits once.</p></div></div>
-    <p>To complete a session, open <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>, choose <strong>Sessions &amp; completion</strong> on the accepted barter, then find your session. Each participant confirms completion there after its scheduled end time.</p>
-    <h2 id="transaction-history" class="h4 mt-4">Transaction history</h2>
-    <div class="table-responsive" tabindex="0" role="region" aria-label="Transaction history table; scroll horizontally on smaller screens">
-      <table class="table">
-        <caption class="visually-hidden">Your time-credit transaction history</caption><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Details</th><th scope="col">Credits</th></tr></thead>
-        <tbody>{% for entry in page_obj %}
-          <tr><td>{{ entry.created_at|date:'j M Y, H:i T' }}</td><td>{{ entry.get_kind_display }}</td><td>{{ entry.description }}</td><td class="{% if entry.amount > 0 %}ledger-credit{% else %}ledger-debit{% endif %}">{% if entry.amount > 0 %}+{% endif %}{{ entry.amount }}</td></tr>
-        {% empty %}<tr><td colspan="4">No transactions yet.</td></tr>{% endfor %}</tbody>
-      </table>
-    </div>
+<section class="container-fluid wl-shell" aria-labelledby="wallet-heading">
+  <div class="wl-page-nav"><a class="btn btn-outline-primary" href="{% url 'accounts:dashboard' %}"><span aria-hidden="true">←</span> Dashboard</a><span class="wl-eyebrow">A little give. A lot to gain.</span></div>
+  <div class="wl-overview">
+    <header class="wl-intro">
+      <p class="wl-eyebrow">Your time credits</p>
+      <h1 id="wallet-heading">Your wallet</h1>
+      <p class="wl-headline">Good time.<br><span>Well spent.</span></p>
+      <p class="wl-intro-copy">What you know opens doors. What you share keeps them open. Use time credits to learn from someone new, and earn them by sharing your own skills.</p>
+      <div class="wl-intro-actions"><a class="btn btn-primary" href="{% url 'barters:my_requests' %}">Find your session workflow <span aria-hidden="true">↗</span></a><a class="btn btn-outline-primary" href="#transaction-history">View history <span aria-hidden="true">↓</span></a></div>
+      <p class="wl-money-note"><span aria-hidden="true">↔</span> Knowledge exchanged. No money involved.</p>
+    </header>
+    <section class="wl-balance-card" aria-labelledby="balance-heading">
+      <div class="wl-card-top"><h2 id="balance-heading">Available balance</h2>{% include 'ui/icon.html' with name='wallet' %}</div>
+      <div class="wl-balance-visual">
+        <div class="wl-orbit" aria-hidden="true"><span>↗</span></div>
+        <p class="wl-balance" aria-hidden="true">{{ wallet.balance }}<span>credit{{ wallet.balance|pluralize }}</span></p>
+        <p class="visually-hidden">Available balance: {{ wallet.balance }} credit{{ wallet.balance|pluralize }}</p>
+      </div>
+      {% if wallet.balance == 0 %}<p class="wl-balance-note">Your balance is zero. Earn credits by providing a session and completing the existing confirmation workflow.</p>{% else %}<p class="wl-balance-note">Your next exchange starts with the time you share.</p>{% endif %}
+      <div class="wl-card-bottom"><span>{{ user.username }}</span><span>1 hour = 1 credit</span></div>
+    </section>
+  </div>
+  <div class="wl-workspace">
+    <section class="wl-ledger" aria-labelledby="transaction-history">
+      <header class="wl-ledger-heading"><div><p class="wl-eyebrow">Every exchange, accounted for</p><h2 id="transaction-history">Transaction history</h2></div><span class="wl-entry-count">{{ page_obj.paginator.count }} transaction{{ page_obj.paginator.count|pluralize }}</span></header>
+      <p class="wl-ledger-note">Your personal record, newest first. All dates include their time zone.</p>
+      <div class="wl-history" tabindex="0" role="region" aria-label="Your time-credit transaction history">
+        {% if page_obj %}
+          <div class="wl-ledger-labels" aria-hidden="true"><span>Activity &amp; details</span><span>Date &amp; time</span><span>Credits</span></div>
+          <ol class="wl-entries" aria-label="Transactions, newest first">
+          {% for entry in page_obj %}
+            <li class="wl-entry {% if entry.amount > 0 %}wl-positive{% else %}wl-negative{% endif %}" data-transaction="{{ entry.pk }}">
+              <span class="wl-entry-icon" aria-hidden="true">{% if entry.kind == 'welcome' %}✳{% elif entry.amount > 0 %}↙{% else %}↗{% endif %}</span>
+              <div class="wl-entry-copy"><h3>{{ entry.get_kind_display }}</h3><p>{{ entry.description }}</p></div>
+              <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'j M Y' }}<span>{{ entry.created_at|date:'H:i T' }}</span></time>
+              <p class="wl-amount"><span class="visually-hidden">{% if entry.amount > 0 %}Gained{% else %}Spent{% endif %} </span><strong>{% if entry.amount > 0 %}+{% endif %}{{ entry.amount }}</strong><span>credits</span></p>
+            </li>
+          {% endfor %}
+          </ol>
+        {% else %}
+          <div class="wl-empty"><span aria-hidden="true">↔</span><h3>A fresh page for your time.</h3><p>No transactions yet.</p><p>When welcome credits or completed session transfers are recorded, you'll find them here.</p><a class="btn btn-primary" href="{% url 'barters:my_requests' %}">My Barter Requests <span aria-hidden="true">↗</span></a></div>
+        {% endif %}
+      </div>
     {% if page_obj.has_other_pages %}
-      <nav aria-label="Transaction history pages" class="d-flex gap-3">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <nav aria-label="Transaction history pages" class="wl-pagination">
+        {% if page_obj.has_previous %}<a class="btn btn-outline-primary" href="?page={{ page_obj.previous_page_number }}#transaction-history">Previous</a>{% endif %}
         <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+        {% if page_obj.has_next %}<a class="btn btn-outline-primary" href="?page={{ page_obj.next_page_number }}#transaction-history">Next</a>{% endif %}
       </nav>
     {% endif %}
+    </section>
+    <aside class="wl-guide" aria-labelledby="credit-guide-heading">
+      <div class="wl-credit-rules">
+        <p class="wl-eyebrow">Made for sharing</p><h2 id="credit-guide-heading">A fair exchange.<br>A simple rhythm.</h2>
+        <p class="wl-rate">1 hour <span aria-hidden="true">↔</span> 1 credit</p>
+        <ol><li><span aria-hidden="true">01</span><div><h3>Share your skill</h3><p>One completed hour earns the provider 1 credit, paid by the learner.</p></div></li><li><span aria-hidden="true">02</span><div><h3>Both confirm completion</h3><p>Credits transfer only after both participants confirm completion and the learner has enough credits.</p></div></li><li><span aria-hidden="true">03</span><div><h3>Keep the exchange going</h3><p>Use your available credits to learn. Every account receives 5 welcome credits once.</p></div></li></ol>
+      </div>
+      <div class="wl-next"><p class="wl-eyebrow">Ready for your next step?</p><h2>Finish a session.<br>Start a possibility.</h2><p>To complete a session, open <a href="{% url 'barters:my_requests' %}">My Barter Requests</a>, choose <strong>Sessions &amp; completion</strong> on the accepted barter, then find your session. Each participant confirms completion there after its scheduled end time.</p><a class="btn btn-outline-primary" href="{% url 'barters:my_requests' %}">Open My Barter Requests <span aria-hidden="true">↗</span></a></div>
+    </aside>
   </div>
 </section>
 {% endblock %}
