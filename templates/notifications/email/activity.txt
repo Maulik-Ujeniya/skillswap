@@ -1,0 +1,18 @@
+{% autoescape off %}Hello {{ username }},
+
+{{ introduction }}
+
+Skill: {{ skill_title }}
+{% if scheduled_time %}Session time: {{ scheduled_time }}
+{% if duration_hours %}Duration: {{ duration_hours }} hour{{ duration_hours|pluralize }}
+{% endif %}{% endif %}{% if credit_kind %}You {{ credit_kind }} {{ credits }} time credit{{ credits|pluralize }}.
+These are the settled credits for this session, not your current wallet balance.
+Wallet and transaction history: {{ wallet_url }}
+{% endif %}
+View this activity: {{ action_url }}
+
+Sign in to SkillSwap to view private details. This email does not contain private chat content.
+
+Your time is your currency: 1 completed hour = 1 time credit.
+The SkillSwap team
+{% endautoescape %}

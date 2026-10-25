@@ -4,6 +4,7 @@ from django.db import IntegrityError, transaction
 from skills.models import SkillListing
 from notifications.models import Notification
 from notifications.services import notify_participant
+from notifications.email_services import queue_cancellation_email
 
 from .models import BarterMessage, BarterRequest
 
@@ -60,6 +61,10 @@ def transition_barter_request(*, request_id, actor, status):
     if status in {BarterRequest.Status.ACCEPTED, BarterRequest.Status.REJECTED}:
         event_type = Notification.Event.BARTER_ACCEPTED if status == BarterRequest.Status.ACCEPTED else Notification.Event.BARTER_REJECTED
         notify_participant(actor=actor, barter=barter, event_type=event_type, event_id=barter.pk)
+    elif status == BarterRequest.Status.CANCELLED:
+        # Cancellation has no existing in-app event. Keep that behavior intact;
+        # only the successful, locked pending -> cancelled transition schedules mail.
+        queue_cancellation_email(barter.pk, using=barter._state.db)
     return barter
 
 

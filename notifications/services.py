@@ -2,6 +2,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 
 from .models import Notification
+from .email_services import queue_notification_email
 
 
 @transaction.atomic
@@ -28,9 +29,11 @@ def notify_participant(*, actor, barter, event_type, event_id, session=None):
     notification.destination = notification.expected_destination()
     # Check content and ownership while letting get_or_create handle repeated delivery.
     notification.full_clean(validate_unique=False, validate_constraints=False)
-    result, _ = Notification.objects.get_or_create(
+    result, created = Notification.objects.get_or_create(
         recipient_id=recipient_id, event_key=notification.event_key,
         defaults={"event_type": event_type, "message": notification.message,
                   "destination": notification.destination, "barter": barter, "session": session},
     )
+    if created:
+        queue_notification_email(result.pk, using=result._state.db)
     return result
