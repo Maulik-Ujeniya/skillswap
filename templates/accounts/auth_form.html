@@ -18,6 +18,7 @@
       <button type="submit" class="btn btn-primary w-100">{% block submit_label %}{% endblock %}{% include 'ui/icon.html' with name='arrow' %}</button>
     </form>
     {% endblock %}
+    {% block social_auth %}{% endblock %}
     {% block additional_actions %}{% endblock %}
     <p class="auth-alternative">{% block alternative %}{% endblock %}</p>
   </div>

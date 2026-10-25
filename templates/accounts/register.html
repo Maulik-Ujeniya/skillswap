@@ -3,4 +3,5 @@
 {% block heading %}Join SkillSwap{% endblock %}
 {% block introduction %}Create your account and take the first step toward sharing your skills.{% endblock %}
 {% block submit_label %}Create account{% endblock %}
+{% block social_auth %}{% include 'accounts/_google_action.html' %}{% endblock %}
 {% block alternative %}Already have an account? <a href="{% url 'accounts:login' %}">Log in</a>{% endblock %}

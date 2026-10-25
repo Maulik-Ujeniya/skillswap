@@ -43,6 +43,8 @@ if not DEBUG and (not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS):
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
+    "allauth", "allauth.account", "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     "core.apps.CoreConfig",
     "accounts.apps.AccountsConfig",
     "skills.apps.SkillsConfig",
@@ -57,6 +59,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "accounts.middleware.VerificationAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -104,6 +107,28 @@ AUTHENTICATION_BACKENDS = [
 ]
 LOGIN_REDIRECT_URL = "accounts:dashboard"
 LOGOUT_REDIRECT_URL = "core:home"
+
+# Only the Google code-flow routes are exposed; manual authentication remains ours.
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+ACCOUNT_ADAPTER = "accounts.google_auth.SkillSwapAccountAdapter"
+SOCIALACCOUNT_ADAPTER = "accounts.google_auth.SkillSwapSocialAdapter"
+ACCOUNT_EMAIL_VERIFICATION = "none"  # M25 enforces local verification independently.
+ACCOUNT_SIGNUP_FIELDS = ["username*", "email*"]
+ACCOUNT_LOGIN_METHODS = {"username"}
+ACCOUNT_SIGNUP_REDIRECT_URL = "accounts:dashboard"
+SOCIALACCOUNT_EMAIL_VERIFICATION = "none"  # Strict OIDC verification below, never OTP bypass.
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
+SOCIALACCOUNT_STORE_TOKENS = False
+SOCIALACCOUNT_LOGIN_ON_GET = False
+SOCIALACCOUNT_PROVIDERS = {"google": {
+    "SCOPE": ["openid", "email", "profile"],
+    "AUTH_PARAMS": {"access_type": "online"},
+    "OAUTH_PKCE_ENABLED": True,
+    "FETCH_USERINFO": False,
+    "APPS": [{"client_id": GOOGLE_OAUTH_CLIENT_ID, "secret": GOOGLE_OAUTH_CLIENT_SECRET, "key": ""}],
+}}
 
 # Non-network by default; SMTP requires an explicit private environment setting.
 # Locmem neither transmits messages nor prints OTPs/reset links to the console.
