@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load account_identity %}
 {% load static %}
 {% block title %}Sessions &amp; completion - SkillSwap{% endblock %}
 {% block page_class %} sessions-workspace{% endblock %}
@@ -14,7 +15,7 @@
       <div>
         <p class="ss-eyebrow">Your accepted barter · Next, make it happen</p>
         <h1>Sessions &amp; completion<span>Make time.<br>Make progress.</span></h1>
-        <p class="ss-intro">Plan a session for {% include 'ui/skill_reference.html' with skill=barter.requested_skill %} with {{ barter.sender.username }} and {{ barter.recipient.username }}.</p>
+        <p class="ss-intro">Plan a session for {% include 'ui/skill_reference.html' with skill=barter.requested_skill %} with {{ barter.sender|display_name }} and {{ barter.recipient|display_name }}.</p>
         <a class="btn ss-lime" href="#session-list">View sessions &amp; completion progress <span aria-hidden="true">↓</span></a>
       </div>
       <div class="ss-calendar-art" aria-hidden="true"><span>MAKE ROOM FOR</span><strong>↗</strong><span>something new.</span></div>
@@ -61,13 +62,13 @@
         <div class="ss-card-details">
         {% if proposal.has_credit_terms %}
           <dl class="ss-terms"><div><dt>Duration</dt><dd>{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>On completion</dt><dd>{{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>Scheduled end</dt><dd>{{ proposal.ends_at|date:'j M Y, H:i' }} {{ time_zone }}</dd></div></dl>
-          <p class="ss-roles">Provider: {{ proposal.provider.username }} (earns). Learner: {{ proposal.learner.username }} (pays).</p>
+          <p class="ss-roles">Provider: {{ proposal.provider|display_name }} (earns). Learner: {{ proposal.learner|display_name }} (pays).</p>
         {% elif proposal.settled_at %}
           <p class="ss-roles">{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }} · Settled session history</p>
         {% else %}
           <p class="ss-legacy-note">Some original session terms are unavailable. No duration, roles or credits have been assumed.</p>
         {% endif %}
-          <p class="ss-proposal-meta">Proposed by {{ proposal.proposed_by.username }}. <span>Created {{ proposal.created_at|date:'j M Y, H:i' }} {{ time_zone }}</span></p>
+          <p class="ss-proposal-meta">Proposed by {{ proposal.proposed_by|display_name }}. <span>Created {{ proposal.created_at|date:'j M Y, H:i' }} {{ time_zone }}</span></p>
         </div>
         <div class="ss-workflow"><p class="ss-eyebrow">Progress &amp; your next step</p>{% include 'barters/_session_workflow.html' %}</div>
         <footer class="ss-card-footer">Last updated {{ proposal.updated_at|date:'j M Y, H:i' }} {{ time_zone }}</footer>

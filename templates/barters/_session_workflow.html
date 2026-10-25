@@ -1,6 +1,7 @@
+{% load account_identity %}
 {% if proposal.settled_at %}
   <p class="ss-completion-progress"><strong>Completion progress: 2 of 2 confirmed.</strong></p>
-  <p class="text-success">Credit transfer: complete. {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} transferred from {{ proposal.learner.username }} to {{ proposal.provider.username }} on {{ proposal.settled_at|date:'j M Y, H:i' }} {{ time_zone }}.</p>
+  <p class="text-success">Credit transfer: complete. {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} transferred from {{ proposal.learner|display_name }} to {{ proposal.provider|display_name }} on {{ proposal.settled_at|date:'j M Y, H:i' }} {{ time_zone }}.</p>
   <p>No further completion action is needed. This session cannot transfer credits again.</p>
   <p><strong>Next:</strong> <a href="{% url 'credits:wallet' %}#transaction-history">View your transaction history</a>.</p>
   {% if proposal.has_reviewed %}
@@ -43,10 +44,10 @@
     <p><strong>Session agreed.</strong> Both participants agreed to the skill, roles, duration and time.</p>
     <p class="ss-completion-progress"><strong>Completion progress: {% if proposal.provider_completed_at and proposal.learner_completed_at %}2{% elif proposal.provider_completed_at or proposal.learner_completed_at %}1{% else %}0{% endif %} of 2 confirmed.</strong></p>
     <ul>
-      <li>{{ proposal.provider.username }} (provider): {% if proposal.provider_completed_at %}completion confirmed on {{ proposal.provider_completed_at|date:'j M Y, H:i' }} {{ time_zone }}{% else %}completion not yet confirmed{% endif %}.</li>
-      <li>{{ proposal.learner.username }} (learner): {% if proposal.learner_completed_at %}completion confirmed on {{ proposal.learner_completed_at|date:'j M Y, H:i' }} {{ time_zone }}{% else %}completion not yet confirmed{% endif %}.</li>
+      <li>{{ proposal.provider|display_name }} (provider): {% if proposal.provider_completed_at %}completion confirmed on {{ proposal.provider_completed_at|date:'j M Y, H:i' }} {{ time_zone }}{% else %}completion not yet confirmed{% endif %}.</li>
+      <li>{{ proposal.learner|display_name }} (learner): {% if proposal.learner_completed_at %}completion confirmed on {{ proposal.learner_completed_at|date:'j M Y, H:i' }} {{ time_zone }}{% else %}completion not yet confirmed{% endif %}.</li>
     </ul>
-    <p><strong>Credit transfer:</strong> not transferred yet. {{ proposal.learner.username }} pays {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} to {{ proposal.provider.username }} only after both confirm completion and the learner has enough credits.</p>
+    <p><strong>Credit transfer:</strong> not transferred yet. {{ proposal.learner|display_name }} pays {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} to {{ proposal.provider|display_name }} only after both confirm completion and the learner has enough credits.</p>
     {% if user.pk == proposal.provider_id %}
       <p>You are the provider and will earn {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}.</p>
     {% elif user.pk == proposal.learner_id %}

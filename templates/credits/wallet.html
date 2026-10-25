@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load account_identity %}
 {% load static %}
 {% block title %}Your wallet — SkillSwap{% endblock %}
 {% block page_class %} wallet-workspace{% endblock %}
@@ -23,7 +24,7 @@
         <p class="visually-hidden">Available balance: {{ wallet.balance }} credit{{ wallet.balance|pluralize }}</p>
       </div>
       {% if wallet.balance == 0 %}<p class="wl-balance-note">Your balance is zero. Earn credits by providing a session and completing the existing confirmation workflow.</p>{% else %}<p class="wl-balance-note">Your next exchange starts with the time you share.</p>{% endif %}
-      <div class="wl-card-bottom"><span>{{ user.username }}</span><span>1 hour = 1 credit</span></div>
+      <div class="wl-card-bottom"><span>{{ user|display_name }}</span><span>1 hour = 1 credit</span></div>
     </section>
   </div>
   <div class="wl-workspace">

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load account_identity %}
 {% load static %}
 {% block title %}Barter chat — SkillSwap{% endblock %}
 {% block page_class %} chat-workspace{% endblock %}
@@ -16,10 +17,10 @@
     <section class="bc-conversation" aria-labelledby="conversation-title">
       <header class="bc-header">
         <div class="bc-identity">
-          <span class="bc-avatar" aria-hidden="true">{% if user.pk == barter.sender_id %}{{ barter.recipient.username|first|upper }}{% else %}{{ barter.sender.username|first|upper }}{% endif %}</span>
+          <span class="bc-avatar" aria-hidden="true">{% if user.pk == barter.sender_id %}{{ barter.recipient|display_name|first|upper }}{% else %}{{ barter.sender|display_name|first|upper }}{% endif %}</span>
           <div>
             <p class="bc-kicker">Barter chat</p>
-            <h1 id="conversation-title">{% if user.pk == barter.sender_id %}{{ barter.recipient.username }}{% else %}{{ barter.sender.username }}{% endif %}</h1>
+            <h1 id="conversation-title">{% if user.pk == barter.sender_id %}{{ barter.recipient|display_name }}{% else %}{{ barter.sender|display_name }}{% endif %}</h1>
             <p class="bc-subtitle">Your conversation about {{ barter.requested_skill.title }}</p>
           </div>
         </div>
@@ -37,7 +38,7 @@
         {% endifchanged %}
         <li class="bc-message {% if chat_message.sender_id == user.pk %}bc-sent{% else %}bc-received{% endif %}">
           <div class="bc-bubble">
-            <span class="bc-sender">{% if chat_message.sender_id == user.pk %}You{% else %}{{ chat_message.sender.username }}{% endif %}</span>
+            <span class="bc-sender">{% if chat_message.sender_id == user.pk %}You{% else %}{{ chat_message.sender|display_name }}{% endif %}</span>
             <div class="bc-message-text">{{ chat_message.content|linebreaksbr }}</div>
             <time datetime="{{ chat_message.created_at|date:'c' }}" title="{{ chat_message.created_at|date:'j M Y, H:i:s T' }}">{{ chat_message.created_at|date:'H:i T' }}</time>
           </div>
@@ -73,7 +74,7 @@
         <p class="bc-kicker">The shared goal</p>
         <h2>A skill worth <br>talking about.</h2>
         <div class="bc-skill"><span>Requested skill</span>{% include 'ui/skill_reference.html' with skill=barter.requested_skill %}</div>
-        <dl><div><dt>Requested by</dt><dd>{{ barter.sender.username }}</dd></div><div><dt>Shared by</dt><dd>{{ barter.recipient.username }}</dd></div></dl>
+        <dl><div><dt>Requested by</dt><dd>{{ barter.sender|display_name }}</dd></div><div><dt>Shared by</dt><dd>{{ barter.recipient|display_name }}</dd></div></dl>
       </div>
       <div class="bc-next">
         <p class="bc-kicker">From conversation to connection</p>

@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load account_identity %}
+{% load static account_identity %}
 {% block title %}Your dashboard — SkillSwap{% endblock %}
 {% block page_class %} dashboard-screen dashboard-redesign{% endblock %}
 {% block page_styles %}<link href="{% static 'css/member.css' %}" rel="stylesheet"><link href="{% static 'css/dashboard.css' %}" rel="stylesheet">{% endblock %}
@@ -8,7 +9,7 @@
   <div class="db-page-label"><p class="eyebrow">Your space to share &amp; grow</p><span class="ui-chip">{% include 'ui/icon.html' with name='dashboard' %} Your overview</span></div>
   <div class="db-bento">
     <section class="db-hero db-panel" aria-labelledby="db-welcome">
-      <div class="db-hero-copy"><h1 id="db-welcome">Hello, {{ user.username }}.</h1><p class="db-headline">Share a little.<br><span>Discover a lot.</span></p><p class="db-intro">Your next great skill starts with a connection. Make a little room for possibility.</p>
+      <div class="db-hero-copy"><h1 id="db-welcome">Hello, {{ user|display_name }}.</h1><p class="db-headline">Share a little.<br><span>Discover a lot.</span></p><p class="db-intro">Your next great skill starts with a connection. Make a little room for possibility.</p>
       <div class="db-hero-actions"><a class="btn btn-primary" href="{% url 'skills:list' %}">Explore Skills</a><a class="btn btn-outline-primary" href="{% url 'skills:add' %}">Add Skill</a></div></div>
       <div class="db-exchange" aria-hidden="true"><div class="db-orbit"></div><div class="db-exchange-node db-teach"><span>↗</span>Teach</div><div class="db-exchange-center">✳</div><div class="db-exchange-node db-learn"><span>↙</span>Learn</div><span class="db-exchange-note">Good things go both ways.</span></div>
     </section>
@@ -45,7 +46,7 @@
           {% for session in upcoming_sessions %}
           <li class="db-session">
             <div class="db-session-date" aria-hidden="true"><span>{{ session.scheduled_for|date:'M' }}</span><strong>{{ session.scheduled_for|date:'d' }}</strong></div>
-            <div class="db-session-content"><h3>{{ session.skill_title|default:session.barter_request.requested_skill.title }}</h3><p><time datetime="{{ session.scheduled_for|date:'c' }}">{{ session.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }} · With {% if user.pk == session.barter_request.sender_id %}{{ session.barter_request.recipient.username }}{% else %}{{ session.barter_request.sender.username }}{% endif %}</p>
+            <div class="db-session-content"><h3>{{ session.skill_title|default:session.barter_request.requested_skill.title }}</h3><p><time datetime="{{ session.scheduled_for|date:'c' }}">{{ session.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }} · With {% if user.pk == session.barter_request.sender_id %}{{ session.barter_request.recipient|display_name }}{% else %}{{ session.barter_request.sender|display_name }}{% endif %}</p>
               {% if session.has_credit_terms %}<p class="session-guidance">Duration: {{ session.duration_hours }} hour{{ session.duration_hours|pluralize }}. Completion is available after the scheduled end time.</p>{% elif session.duration_hours %}<p class="session-guidance">This session's credit terms are no longer complete. Open its workflow for guidance.</p>{% else %}<p class="session-guidance">This older session has no duration or credit terms recorded. Open its workflow for guidance.</p>{% endif %}
               <a class="btn btn-outline-primary db-session-action" href="{% url 'barters:sessions' session.barter_request_id %}#session-{{ session.pk }}">Open session workflow {% include 'ui/icon.html' with name='arrow' %}</a>
             </div>
@@ -54,6 +55,6 @@
         </ul>
       {% else %}<div class="db-session-empty"><span aria-hidden="true">◷</span><h3>Make time for something new.</h3><p>No upcoming confirmed sessions. Open an accepted barter to propose a time, or check whether a proposal is waiting for the other participant.</p></div>{% endif %}
   </div></section>
-  <aside class="db-profile" aria-labelledby="db-profile-heading"><span class="db-profile-avatar" aria-hidden="true">{{ user.username|first|upper }}</span><div><p class="eyebrow">Keep the possibilities open</p><h2 id="db-profile-heading">Make yourself easy to discover.</h2><p>Share what you know. Find your next connection.</p></div><nav aria-label="Your next steps"><a class="btn btn-primary" href="{% url 'accounts:profile_edit' %}">Edit Profile</a><a class="btn btn-outline-primary" href="{% url 'accounts:profile' %}">View Profile</a><a class="db-text-link" href="{% url 'core:home' %}">Explore how SkillSwap works {% include 'ui/icon.html' with name='arrow' %}</a></nav></aside>
+  <aside class="db-profile" aria-labelledby="db-profile-heading"><span class="db-profile-avatar" aria-hidden="true">{{ user|display_name|first|upper }}</span><div><p class="eyebrow">Keep the possibilities open</p><h2 id="db-profile-heading">Make yourself easy to discover.</h2><p>Share what you know. Find your next connection.</p></div><nav aria-label="Your next steps"><a class="btn btn-primary" href="{% url 'accounts:profile_edit' %}">Edit Profile</a><a class="btn btn-outline-primary" href="{% url 'accounts:profile' %}">View Profile</a><a class="db-text-link" href="{% url 'core:home' %}">Explore how SkillSwap works {% include 'ui/icon.html' with name='arrow' %}</a></nav></aside>
 </section>
 {% endblock %}

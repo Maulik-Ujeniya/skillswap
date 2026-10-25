@@ -1,7 +1,7 @@
 {% extends 'accounts/auth_form.html' %}
 {% block title %}Login — SkillSwap{% endblock %}
 {% block heading %}Welcome back{% endblock %}
-{% block introduction %}Log in with your username to continue your SkillSwap journey.{% endblock %}
+{% block introduction %}Log in with your email or existing username to continue your SkillSwap journey.{% endblock %}
 {% block submit_label %}Log in{% endblock %}
 {% block social_auth %}{% include 'accounts/_google_action.html' %}{% endblock %}
 {% block additional_actions %}<p class="mt-4"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p><p><a href="{% url 'accounts:verify_email' %}">Verify your email</a></p>{% endblock %}

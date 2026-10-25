@@ -1,3 +1,4 @@
+{% load account_identity %}
 <header class="site-header">
   <div class="container site-navigation">
     <a class="brand" href="{% url 'core:home' %}" aria-label="SkillSwap home"><span class="brand-mark" aria-hidden="true">⇄</span>SkillSwap<span class="brand-dot" aria-hidden="true">.</span></a>
@@ -12,7 +13,7 @@
           <a class="nav-link nav-notifications" {% if request.resolver_match.namespace == 'notifications' %}aria-current="page"{% endif %} href="{% url 'notifications:inbox' %}">{% include 'ui/icon.html' with name='notifications' %}<span class="notification-label">Notifications</span> <span class="count-badge" aria-label="{{ notification_unread_count }} unread notifications">{{ notification_unread_count }}</span></a>
           <a class="btn btn-primary nav-add-skill" {% if request.resolver_match.view_name == 'skills:add' %}aria-current="page"{% endif %} href="{% url 'skills:add' %}">Add Skill <span aria-hidden="true">+</span></a>
           <details class="account-menu">
-            <summary><span class="avatar-small" aria-hidden="true">{{ user.username|first|upper }}</span><span class="account-name">{{ user.get_username }}</span><span class="visually-hidden">Account menu</span></summary>
+            <summary><span class="avatar-small" aria-hidden="true">{{ user|display_name|first|upper }}</span><span class="account-name">{{ user|display_name }}</span><span class="visually-hidden">Account menu</span></summary>
             <nav class="account-menu-panel" aria-label="Account">
               <span class="account-panel-label">Your space</span>
               <a {% if request.resolver_match.view_name == 'accounts:profile' %}aria-current="page"{% endif %} href="{% url 'accounts:profile' %}">View Profile</a><a {% if request.resolver_match.view_name == 'accounts:profile_edit' %}aria-current="page"{% endif %} href="{% url 'accounts:profile_edit' %}">Edit Profile</a><a {% if request.resolver_match.view_name == 'skills:my_skills' %}aria-current="page"{% endif %} href="{% url 'skills:my_skills' %}">My Skills</a><a {% if request.resolver_match.namespace == 'credits' %}aria-current="page"{% endif %} href="{% url 'credits:wallet' %}">Wallet &amp; transaction history</a>

@@ -96,7 +96,9 @@ class GoogleAuthTests(GoogleFlowMixin, TestCase):
         self.assertEqual(SocialToken.objects.count(), 0)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(self.client.session["_auth_user_backend"], "accounts.backends.VerificationStateBackend")
-        self.assertContains(self.client.get(reverse("accounts:dashboard")), user.username)
+        self.assertEqual((user.first_name, user.last_name), ("Fixture", "Member"))
+        self.assertContains(self.client.get(reverse("accounts:dashboard")), "Fixture Member")
+        self.assertNotContains(self.client.get(reverse("accounts:dashboard")), user.username)
 
     def test_scopes_pkce_nonce_fixed_process_and_safe_callback_uri(self):
         params = self.start(scope="gmail", process="connect", access_type="offline", next="https://evil.example/")

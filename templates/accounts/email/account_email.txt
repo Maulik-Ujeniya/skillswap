@@ -1,0 +1,8 @@
+Your SkillSwap account email confirmation code is {{ code }}.
+
+This code expires in 10 minutes and can be used once. Enter it while signed in to your own account:
+{{ account_url }}
+
+Your current email remains unchanged until the code is confirmed. If you did not request this, do not share or enter the code.
+
+The SkillSwap team

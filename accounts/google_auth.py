@@ -25,6 +25,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .email_services import can_access, public_link, send_template
 from .models import EmailVerification
+from .identity import google_names
 
 User = get_user_model()
 FAILURE = "Google sign-in could not be completed. Try again or use your existing SkillSwap login and recovery options."
@@ -131,7 +132,9 @@ class VerifiedGoogleAdapter(GoogleOAuth2Adapter):
             raise OAuth2Error("Invalid Google identity") from None
         data["email"] = email
         sociallogin = self.get_provider().sociallogin_from_response(request, data)
-        # Do not persist bearer/ID tokens, names, pictures or raw claim payloads.
+        # Only validated public names go into Django's existing name fields.
+        sociallogin.user.first_name, sociallogin.user.last_name = google_names(data)
+        # Do not persist bearer/ID tokens, pictures or raw claim payloads.
         sociallogin.account.extra_data = {"sub": data["sub"]}
         return sociallogin
 

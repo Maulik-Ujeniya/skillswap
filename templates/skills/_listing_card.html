@@ -1,3 +1,4 @@
+{% load account_identity %}
 {% if management_card %}
 {% include 'skills/_my_skill_card.html' %}
 {% else %}
@@ -8,7 +9,7 @@
     <p class="listing-description">{{ listing.description|truncatechars:160 }}</p>
     <p class="small mb-2">{{ listing.get_proficiency_level_display }} · {% include 'ui/badge.html' with value=listing.availability_status label=listing.get_availability_status_display %}</p>
     {% if listing.is_hidden %}<p>{% include 'ui/badge.html' with value='hidden' label='Hidden by moderation' %}</p>{% endif %}
-    <div class="listing-card-footer"><span class="listing-owner"><span class="avatar-small" aria-hidden="true">{{ listing.owner.username|first|upper }}</span>Shared by {{ listing.owner.username }}</span>{% if listing.owner.is_active %}<a href="{% url 'reviews:profile' listing.owner_id %}">Public profile &amp; ratings</a>{% else %}<span>Account inactive</span>{% endif %}</div>
+    <div class="listing-card-footer"><span class="listing-owner"><span class="avatar-small" aria-hidden="true">{{ listing.owner|display_name|first|upper }}</span>Shared by {{ listing.owner|display_name }}</span>{% if listing.owner.is_active %}<a href="{% url 'reviews:profile' listing.owner_id %}">Public profile &amp; ratings</a>{% else %}<span>Account inactive</span>{% endif %}</div>
   </article>
 </div>
 {% endif %}
