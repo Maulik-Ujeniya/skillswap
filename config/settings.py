@@ -1,6 +1,7 @@
 """Environment-driven settings. PostgreSQL is required in every environment."""
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
@@ -21,6 +22,16 @@ def boolean(name, default="false"):
     if value not in {"true", "false"}:
         raise ImproperlyConfigured(f"{name} must be true or false.")
     return value == "true"
+
+
+def integer(name, default, minimum, maximum):
+    try:
+        value = int(os.environ.get(name, str(default)))
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be an integer.") from None
+    if not minimum <= value <= maximum:
+        raise ImproperlyConfigured(f"{name} is outside its supported range.")
+    return value
 
 
 SECRET_KEY = required("DJANGO_SECRET_KEY")
@@ -46,6 +57,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.middleware.VerificationAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -85,8 +97,31 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "accounts:login"
+AUTHENTICATION_BACKENDS = [
+    "accounts.backends.VerificationStateBackend",
+    # Keep the original path: Django rejects existing sessions if it is removed.
+    "django.contrib.auth.backends.ModelBackend",
+]
 LOGIN_REDIRECT_URL = "accounts:dashboard"
 LOGOUT_REDIRECT_URL = "core:home"
+
+# Non-network by default; SMTP requires an explicit private environment setting.
+# Locmem neither transmits messages nor prints OTPs/reset links to the console.
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.locmem.EmailBackend")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
+EMAIL_PORT = integer("EMAIL_PORT", 587, 1, 65535)
+EMAIL_USE_TLS = boolean("EMAIL_USE_TLS", "true")
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "SkillSwap <noreply@example.invalid>")
+EMAIL_TIMEOUT = integer("EMAIL_TIMEOUT", 10, 1, 120)
+PASSWORD_RESET_TIMEOUT = 3600
+PUBLIC_BASE_URL = os.environ.get("DJANGO_PUBLIC_URL", "http://127.0.0.1:8001").rstrip("/")
+_public_url = urlsplit(PUBLIC_BASE_URL)
+if (_public_url.scheme not in {"http", "https"} or not _public_url.hostname
+        or _public_url.username or _public_url.password or _public_url.query or _public_url.fragment
+        or _public_url.path or (not DEBUG and _public_url.scheme != "https")):
+    raise ImproperlyConfigured("DJANGO_PUBLIC_URL must be a trusted origin (HTTPS in production).")
 
 # Production requires HTTPS; the development server is not a production server.
 SESSION_COOKIE_SECURE = not DEBUG

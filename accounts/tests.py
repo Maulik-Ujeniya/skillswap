@@ -5,6 +5,8 @@ from django.contrib.auth import SESSION_KEY, get_user_model
 from django.db import close_old_connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+from django.core import mail
+import re
 
 
 User = get_user_model()
@@ -34,14 +36,16 @@ class RegistrationTests(TestCase):
             registration_data(email="NewMember@Example.COM", is_staff="true", is_superuser="true"),
             follow=True,
         )
-        self.assertRedirects(response, reverse("accounts:login"))
-        self.assertContains(response, "Your account is ready.")
+        self.assertRedirects(response, reverse("accounts:verify_email"))
+        self.assertContains(response, "six-digit code")
         user = User.objects.get(username="newmember")
         self.assertEqual(user.email, "newmember@example.com")
         self.assertTrue(user.check_password(TEST_PASSWORD))
         self.assertNotEqual(user.password, TEST_PASSWORD)
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
+        self.assertFalse(user.is_active)
+        self.assertIsNone(user.email_verification.verified_at)
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_duplicate_username_including_case_is_rejected(self):
@@ -49,7 +53,7 @@ class RegistrationTests(TestCase):
         for username in ["NewMember", "newmember"]:
             with self.subTest(username=username):
                 response = self.client.post(reverse("accounts:register"), registration_data(username=username))
-                self.assertFormError(response.context["form"], "username", "A user with that username already exists.")
+                self.assertRedirects(response, reverse("accounts:verify_email"))
         self.assertEqual(User.objects.count(), 1)
 
     def test_duplicate_email_including_case_is_rejected(self):
@@ -57,7 +61,7 @@ class RegistrationTests(TestCase):
         for email in ["Member@Example.com", "member@example.com"]:
             with self.subTest(email=email):
                 response = self.client.post(reverse("accounts:register"), registration_data(email=email))
-                self.assertFormError(response.context["form"], "email", "An account with this email already exists.")
+                self.assertRedirects(response, reverse("accounts:verify_email"))
         self.assertEqual(User.objects.count(), 1)
 
     def test_invalid_username_and_email_are_rejected(self):
@@ -180,6 +184,12 @@ class AuthenticationTests(TestCase):
         response = client.post(reverse("accounts:register"), {
             **registration_data(), "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
         })
+        self.assertRedirects(response, reverse("accounts:verify_email"))
+        code = re.search(r"(?m)^[0-9]{6}$", mail.outbox[-1].body).group()
+        response = client.post(reverse("accounts:verify_email"), {
+            "email": "newmember@example.com", "code": code,
+            "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
+        })
         self.assertRedirects(response, reverse("accounts:login"))
         response = client.post(reverse("accounts:login"), {
             "username": "newmember", "password": TEST_PASSWORD,
@@ -216,5 +226,5 @@ class ConcurrentRegistrationTests(TransactionTestCase):
 
         with ThreadPoolExecutor(max_workers=2) as executor:
             statuses = list(executor.map(submit, range(2)))
-        self.assertEqual(sorted(statuses), [200, 302])
+        self.assertEqual(sorted(statuses), [302, 302])
         self.assertEqual(User.objects.count(), 1)

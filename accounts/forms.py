@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UserChangeForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth import get_user_model
 
 
@@ -21,10 +21,69 @@ class RegistrationForm(BootstrapFormMixin, UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if get_user_model().objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("An account with this email already exists.")
         return email
 
 
 class LoginForm(BootstrapFormMixin, AuthenticationForm):
+    pass
+
+
+class AccountChangeForm(UserChangeForm):
+    """Do not detach gated accounts from their proven/pending email address."""
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email", "")
+        if self.instance.pk:
+            from .models import EmailVerification
+            bound_email = EmailVerification.objects.filter(
+                user_id=self.instance.pk, legacy_access=False,
+            ).values_list("email", flat=True).first()
+            # A different address needs a separate ownership-proof workflow.
+            # Allow restoration to the bound address after an out-of-band edit,
+            # and preserve the current case-insensitive matching policy.
+            if bound_email is not None and email.casefold() != bound_email.casefold():
+                raise forms.ValidationError(
+                    "This account requires email verification. Keep its original "
+                    "verification email address; changing to another address is not supported here.",
+                    code="verification_email_locked",
+                )
+        return email
+
+
+class VerificationForm(BootstrapFormMixin, forms.Form):
+    email = forms.EmailField(max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+    code = forms.RegexField(r"^[0-9]{6}$", min_length=6, max_length=6, label="Six-digit verification code",
+                           widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code"}),
+                           error_messages={"invalid": "Enter the six digits from your email."})
+
+
+class ResendForm(BootstrapFormMixin, forms.Form):
+    email = forms.EmailField(max_length=254, widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+
+
+class RecoveryForm(BootstrapFormMixin, PasswordResetForm):
+    def get_users(self, email):
+        # Legacy duplicate email addresses are never merged or used for reset.
+        users = list(get_user_model().objects.filter(email__iexact=email))
+        if len(users) != 1:
+            return []
+        from .email_services import can_access
+        user = users[0]
+        return [user] if user.is_active and user.has_usable_password() and can_access(user) else []
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email,
+                  to_email, html_email_template_name=None):
+        from django.core.mail import EmailMultiAlternatives
+        from django.template.loader import render_to_string
+        # Django's default implementation logs transport tracebacks. Do not expose
+        # SMTP diagnostics or account identifiers through that logging path.
+        try:
+            EmailMultiAlternatives("Reset your SkillSwap password",
+                                   render_to_string(email_template_name, context),
+                                   from_email, [to_email]).send()
+        except Exception:
+            pass
+
+
+class RecoverySetPasswordForm(BootstrapFormMixin, SetPasswordForm):
     pass

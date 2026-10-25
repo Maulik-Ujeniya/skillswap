@@ -41,7 +41,7 @@ class ProfileCreationTests(TestCase):
             "username": "registered", "email": "registered@example.com",
             "password1": password, "password2": password,
         })
-        self.assertRedirects(response, reverse("accounts:login"))
+        self.assertRedirects(response, reverse("accounts:verify_email"))
         user = User.objects.get(username="registered")
         self.assertTrue(UserProfile.objects.filter(user=user).exists())
         self.assertTrue(user.check_password(password))
@@ -269,4 +269,4 @@ class ProfileBackfillMigrationTests(TransactionTestCase):
                 migration.create_existing_profiles(apps, editor)
             self.assertEqual(UserProfile.objects.count(), 2)
         finally:
-            MigrationExecutor(connection).migrate([("accounts", "0002_backfill_user_profiles")])
+            MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
