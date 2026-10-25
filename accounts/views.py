@@ -10,6 +10,8 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from .forms import LoginForm, RegistrationForm
+from .models import EmailVerification
+from .email_services import EmailDeliveryError, request_allowed, send_code
 from barters.models import BarterRequest, BarterSession
 from credits.models import Wallet
 from skills.models import SkillListing
@@ -23,15 +25,32 @@ def register(request):
         return redirect("accounts:dashboard")
     form = RegistrationForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
+        if not request_allowed(request, "register", ip_limit=10):
+            return redirect("accounts:verify_email")
         with transaction.atomic():
             # The built-in User email field is not unique. Serialize public
             # registrations so concurrent requests cannot bypass duplicate checks.
             with connection.cursor() as cursor:
                 cursor.execute("SELECT pg_advisory_xact_lock(%s)", [724901583])
-            if form.is_valid():
-                form.save()
-                messages.success(request, "Your account is ready. Log in to get started.")
-                return redirect("accounts:login")
+            valid = form.is_valid()
+            from django.contrib.auth import get_user_model
+            email = form.cleaned_data.get("email", "")
+            duplicate = bool(email and get_user_model().objects.filter(email__iexact=email).exists())
+            duplicate_username = any(error.code == "unique" for error in form.errors.as_data().get("username", []))
+            if (duplicate and valid) or (duplicate_username and set(form.errors) == {"username"}):
+                request.session["verification_email"] = email
+                return redirect("accounts:verify_email")
+            if valid:
+                user = form.save(commit=False)
+                user.is_active = False
+                user.save()
+                EmailVerification.objects.create(user=user, email=user.email, legacy_access=False)
+                request.session["verification_email"] = user.email
+                try:
+                    send_code(user.pk)
+                except EmailDeliveryError:
+                    pass  # Pending account stays inactive; resend is available.
+                return redirect("accounts:verify_email")
     return render(request, "accounts/register.html", {"form": form})
 
 

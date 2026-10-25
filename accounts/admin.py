@@ -8,6 +8,7 @@ from django.db import transaction
 from core.admin_tools import user_related_links
 from .models import UserProfile
 from .profile_forms import ProfileForm
+from .forms import AccountChangeForm
 
 User = get_user_model()
 admin.site.unregister(User)
@@ -15,6 +16,7 @@ admin.site.unregister(User)
 
 @admin.register(User)
 class AccountAdmin(UserAdmin):
+    form = AccountChangeForm
     change_form_template = "admin/accounts/user_change_form.html"
     list_display = ("username", "email", "first_name", "last_name", "is_active", "is_staff", "is_superuser", "date_joined")
     list_filter = ("is_active", "is_staff", "is_superuser", "date_joined")

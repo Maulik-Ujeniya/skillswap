@@ -1,0 +1,17 @@
+{% extends 'accounts/auth_form.html' %}
+{% block title %}Verify email — SkillSwap{% endblock %}
+{% block heading %}One small step. More possibilities.{% endblock %}
+{% block introduction %}If your registration is eligible, a six-digit code will arrive by email. Enter it below to unlock your account. Codes expire after 10 minutes and allow five attempts. If no email arrives, check spam or request another code.{% endblock %}
+{% block submit_label %}Verify email{% endblock %}
+{% block additional_actions %}
+<details class="mt-4"><summary class="btn btn-outline-primary">Need a new code?</summary>
+  <p class="mt-3 text-muted">Wait 60 seconds between sends. Up to five codes can be sent per hour. A new code replaces the previous one.</p>
+  <form method="post" action="{% url 'accounts:resend_code' %}" class="mt-3">
+    {% csrf_token %}
+    <label for="resend-email" class="form-label">Email address</label>
+    <input id="resend-email" class="form-control mb-3" name="email" type="email" maxlength="254" autocomplete="email" required>
+    <button class="btn btn-outline-primary w-100" type="submit">Resend verification code</button>
+  </form>
+</details>
+{% endblock %}
+{% block alternative %}Already verified? <a href="{% url 'accounts:login' %}">Log in</a>{% endblock %}
