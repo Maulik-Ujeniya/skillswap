@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Account email — SkillSwap{% endblock %}
+{% block page_class %} profile-screen{% endblock %}
+{% block page_styles %}<link href="{% static 'css/profiles.css' %}" rel="stylesheet">{% endblock %}
+{% block content %}
+<section class="container pf-shell" aria-labelledby="account-heading">
+  <header class="pf-intro"><div><p class="eyebrow">Private account settings</p><h1 id="account-heading">Change your email<span>.</span></h1><p class="pf-muted">Your current email stays active until you prove ownership of a different address.</p></div><a class="btn btn-outline-primary" href="{% url 'accounts:profile' %}">Back to profile</a></header>
+  <div class="pf-editor-layout"><div class="pf-panel pf-account">
+    <h2>Current account email</h2><p class="pf-account-address">{{ user.email|default:'No email configured' }}</p><p><span class="ui-chip">{% if email_verified %}Verified{% else %}Pending verification{% endif %}</span></p>
+    {% if not email_verified and user.has_usable_password %}<details {% if current_form.errors %}open{% endif %}><summary>Verify your current email without changing it</summary><p>This separate action proves ownership. It does not authorize a password change.</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="verify_current">{% include 'ui/form_fields.html' with form=current_form %}<button class="btn btn-outline-primary" type="submit">Verify current email</button></form></details>{% elif not email_verified %}<p>Email-based reauthentication is unavailable until ownership of your current address is established. Use secure account recovery or contact support; Google sign-in does not automatically link a different address.</p>{% endif %}
+    <h2 class="mt-4">1. Request an email change</h2>
+    {% if not user.has_usable_password %}<p>Google-only account: first use <a href="{% url 'accounts:account_password' %}">Method B in Password settings</a> to verify your current verified email. Then return here within 10 minutes. The shared 60-second resend cooldown applies.</p>{% if email_proof_valid %}<p role="status">Single-use current-email authorization is active.</p>{% endif %}{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="send">{% include 'ui/form_fields.html' %}<button class="btn btn-primary" type="submit">Send code to new email</button></form>
+  </div><aside class="pf-panel pf-account"><h2>2. Confirm {% if pending_current %}current-email ownership{% else %}your new email{% endif %}</h2>
+    {% if pending_email %}<p>Code requested for <strong class="pf-account-address">{{ masked_pending_email }}</strong>. Codes expire after 10 minutes. Wait 60 seconds before resending; sending is limited to five codes per hour.</p>{% else %}<p>No email change is pending. Enter a different new email address to begin.</p>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="{% if pending_current %}confirm_current{% else %}confirm{% endif %}">{% include 'ui/form_fields.html' with form=code_form %}<button class="btn btn-primary" type="submit" {% if not pending_email %}disabled{% endif %}>Confirm email</button></form>
+    <p class="mt-4">After a successful change, a security notice is sent to your previous verified address. Your profile, Google identity and credits stay intact.</p><a class="btn btn-outline-primary" href="{% url 'accounts:account_password' %}">Password settings</a>
+  </aside></div>
+</section>
+{% endblock %}

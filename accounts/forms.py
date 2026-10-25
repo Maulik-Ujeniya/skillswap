@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UserChangeForm, PasswordResetForm, SetPasswordForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UserChangeForm, PasswordResetForm, SetPasswordForm, UsernameField
 from django.contrib.auth import get_user_model
 
 
@@ -25,7 +25,15 @@ class RegistrationForm(BootstrapFormMixin, UserCreationForm):
 
 
 class LoginForm(BootstrapFormMixin, AuthenticationForm):
-    pass
+    username = UsernameField(label="Email or username", max_length=254,
+                               widget=forms.TextInput(attrs={"autocomplete": "username"}))
+
+    def clean(self):
+        from .email_services import request_allowed
+        if self.request and not request_allowed(self.request, "login", self.data.get("username", ""),
+                                                ip_limit=30, email_limit=10):
+            raise self.get_invalid_login_error()
+        return super().clean()
 
 
 class AccountChangeForm(UserChangeForm):

@@ -10,9 +10,32 @@ from .validators import validate_picture_size
 
 
 class ProfileForm(BootstrapFormMixin, forms.ModelForm):
+    first_name = forms.CharField(max_length=150, required=False, label="First / display name",
+                                widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
+    last_name = forms.CharField(max_length=150, required=False,
+                               widget=forms.TextInput(attrs={"autocomplete": "family-name"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.user_id:
+            self.initial.update(first_name=self.instance.user.first_name, last_name=self.instance.user.last_name)
+
+    def clean_first_name(self):
+        return self.clean_display_name("first_name")
+
+    def clean_last_name(self):
+        return self.clean_display_name("last_name")
+
+    def clean_display_name(self, field):
+        from .identity import clean_name
+        value = self.cleaned_data[field]
+        if value and not clean_name(value):
+            raise forms.ValidationError("Use a readable name, without email addresses or markup.")
+        return clean_name(value)
+
     class Meta:
         model = UserProfile
-        fields = ("bio", "location", "profile_picture", "skills", "interests")
+        fields = ("first_name", "last_name", "bio", "location", "profile_picture", "skills", "interests")
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 4}),
             "location": forms.TextInput(attrs={"autocomplete": "address-level2"}),

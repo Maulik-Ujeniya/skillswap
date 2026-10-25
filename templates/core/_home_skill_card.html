@@ -1,10 +1,11 @@
+{% load account_identity %}
 <article class="home-listing" data-category="{{ listing.category }}">
   <div class="home-listing-art" aria-hidden="true"><span class="home-listing-symbol">{% if listing.category == 'technology' %}&lt;/&gt;{% elif listing.category == 'design' %}✳{% elif listing.category == 'languages' %}Aa{% elif listing.category == 'music' %}♫{% elif listing.category == 'academics' %}π{% elif listing.category == 'home' %}⌂{% elif listing.category == 'crafts' %}✂{% elif listing.category == 'fitness' %}↗{% else %}⇄{% endif %}</span><span class="home-art-orbit"></span><span class="home-art-caption">{{ listing.get_category_display }}</span></div>
   <div class="home-listing-body">
     <div class="home-listing-meta"><span>{{ listing.get_proficiency_level_display }}</span><span class="home-availability home-availability--{{ listing.availability_status }}">{{ listing.get_availability_status_display }}</span></div>
     <h3><a href="{{ listing.get_absolute_url }}">{{ listing.title }}</a></h3>
     <p>{{ listing.description|truncatechars:140 }}</p>
-    <div class="home-listing-owner"><span class="home-owner-initial" aria-hidden="true">{{ listing.owner.username|first|upper }}</span><span>Shared by <strong>{{ listing.owner.username }}</strong></span></div>
+    <div class="home-listing-owner"><span class="home-owner-initial" aria-hidden="true">{{ listing.owner|display_name|first|upper }}</span><span>Shared by <strong>{{ listing.owner|display_name }}</strong></span></div>
     <div class="home-listing-actions"><a class="home-text-link" href="{{ listing.get_absolute_url }}">View skill <span aria-hidden="true">↗</span></a>{% if listing.owner.is_active %}<a href="{% url 'reviews:profile' listing.owner_id %}">Profile &amp; ratings</a>{% else %}<span>Account inactive</span>{% endif %}</div>
   </div>
 </article>

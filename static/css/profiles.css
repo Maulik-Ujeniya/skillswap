@@ -153,3 +153,9 @@
   .profile-screen .pf-review-empty { padding-block:34px; }
 }
 @media (prefers-reduced-motion:reduce) { .profile-screen .btn { transition:none; } .profile-screen .btn:hover { transform:none; } }
+.profile-screen .pf-account { margin-block:24px; min-width:0; }
+.profile-screen .pf-account-address { overflow-wrap:anywhere; }
+.profile-screen .pf-account-actions { display:flex; flex-wrap:wrap; gap:12px; margin-block:20px; }
+.profile-screen .pf-account form { margin-top:24px; }
+.profile-screen .pf-account .ui-chip { white-space:normal; }
+@media (max-width:575px) { .profile-screen .pf-account-actions .btn { width:100%; } }

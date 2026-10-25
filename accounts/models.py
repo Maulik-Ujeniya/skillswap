@@ -33,6 +33,7 @@ class EmailVerification(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                                related_name="email_verification")
     email = models.EmailField(max_length=254, db_index=True)
+    pending_email = models.EmailField(max_length=254, blank=True, default="", editable=False)
     legacy_access = models.BooleanField(default=True, editable=False)
     verified_at = models.DateTimeField(null=True, blank=True, editable=False)
     code_digest = models.CharField(max_length=64, blank=True, editable=False)

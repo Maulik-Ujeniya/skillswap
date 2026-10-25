@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Review {{ recipient.username }} — SkillSwap{% endblock %}
+{% load account_identity %}
+{% block title %}Review {{ recipient|display_name }} — SkillSwap{% endblock %}
 {% block content %}
 <section class="container auth-section">
   <div class="profile-form-card dashboard-card mx-auto">
     <p class="eyebrow">Completed and settled session</p>
-    <h1 class="auth-title">Review {{ recipient.username }}</h1>
+    <h1 class="auth-title">Review {{ recipient|display_name }}</h1>
     <p>Your session for {{ session.skill_title }} is complete and its credits have transferred.</p>
     <p>Rate your experience with the other participant. Your username, rating and written review will be public. You can submit one review for this session; it cannot be edited or deleted afterward.</p>
     <form method="post">
@@ -13,7 +14,7 @@
     </form>
     <div class="d-flex flex-wrap gap-3 mt-4">
       <a href="{% url 'barters:sessions' session.barter_request_id %}#session-list">Back to Sessions &amp; completion</a>
-      {% if recipient.is_active %}<a href="{% url 'reviews:profile' recipient.pk %}">View {{ recipient.username }}'s ratings</a>{% endif %}
+      {% if recipient.is_active %}<a href="{% url 'reviews:profile' recipient.pk %}">View {{ recipient|display_name }}'s ratings</a>{% endif %}
     </div>
   </div>
 </section>

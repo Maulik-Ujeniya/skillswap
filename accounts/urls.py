@@ -1,9 +1,11 @@
 from django.urls import path
 
-from . import profile_views, views, email_views
+from . import profile_views, views, email_views, account_views
 
 app_name = "accounts"
 urlpatterns = [
+    path("account/email/", account_views.account_email, name="account_email"),
+    path("account/password/", account_views.account_password, name="account_password"),
     path("verify-email/", email_views.verify_email, name="verify_email"),
     path("verify-email/resend/", email_views.resend_code, name="resend_code"),
     path("password-reset/", email_views.RecoveryView.as_view(), name="password_reset"),

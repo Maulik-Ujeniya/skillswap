@@ -13,6 +13,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 
 from accounts.models import EmailVerification
+from accounts.identity import friendly_name
 from .models import Notification
 
 logger = logging.getLogger(__name__)
@@ -70,7 +71,7 @@ def _send(*, recipient_id, event, context, using):
             return
         title, introduction = EVENTS[event]
         body = render_to_string("notifications/email/activity.txt", {
-            **context, "username": user.username, "introduction": introduction,
+            **context, "username": friendly_name(user), "introduction": introduction,
         })
         message = EmailMultiAlternatives(
             f"SkillSwap: {title}", body, settings.DEFAULT_FROM_EMAIL, [email],

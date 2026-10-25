@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
+{% load account_identity %}
 {% block title %}Request a skill — SkillSwap{% endblock %}
 {% block content %}
 <section class="container auth-section">
   <div class="profile-form-card dashboard-card mx-auto listing-copy">
     <p class="eyebrow">An exchange starts with a conversation</p>
     <h1 class="auth-title">Request this skill</h1>
-    <p>Request <a href="{{ listing.get_absolute_url }}">{{ listing.title }}</a> from <strong>{{ listing.owner.username }}</strong>.</p>
+    <p>Request <a href="{{ listing.get_absolute_url }}">{{ listing.title }}</a> from <strong>{{ listing.owner|display_name }}</strong>.</p>
     <form method="post">
       {% csrf_token %}
       {% include 'ui/form_fields.html' %}
