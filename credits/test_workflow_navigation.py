@@ -1,5 +1,6 @@
 from datetime import timedelta
 from re import escape
+from zoneinfo import ZoneInfo
 
 from django.test import TestCase
 from django.urls import reverse
@@ -105,7 +106,7 @@ class SessionWorkflowNavigationTests(CreditFixtures, TestCase):
             self.assertContains(response, "You are the " + role)
             self.assertContains(response, "The button is unavailable until then.")
             self.assertContains(response, "Confirm session completed")
-            self.assertContains(response, proposal.ends_at.strftime("%H:%M") + " UTC")
+            self.assertContains(response, timezone.localtime(proposal.ends_at, ZoneInfo("Asia/Kolkata")).strftime("%H:%M") + " Asia/Kolkata")
             self.assertNotContains(response, self.completion_action(proposal))
 
     def test_ended_session_offers_each_participant_their_own_completion_button(self):
@@ -214,8 +215,8 @@ class SessionPresentationTests(CreditFixtures, TestCase):
         for name in ["delivered_skill", "duration_hours", "scheduled_for"]:
             self.assertContains(response, f'name="{name}"', count=1)
             self.assertContains(response, f'for="id_{name}"', count=1)
-        self.assertContains(response, "Session date and time (UTC)")
-        self.assertContains(response, "Enter the time in UTC.")
+        self.assertContains(response, "Session date and time (Asia/Kolkata)")
+        self.assertContains(response, "Enter the time in Asia/Kolkata.")
         self.assertContains(response, 'min="1" max="8"')
         self.assertEqual(set(response.context["form"].fields["delivered_skill"].queryset), {self.requested, self.offered})
 

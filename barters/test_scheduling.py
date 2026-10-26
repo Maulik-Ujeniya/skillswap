@@ -132,7 +132,7 @@ class BarterSessionViewTests(SessionFixtures, TestCase):
                 response = self.client.get(self.url)
                 self.assertEqual(response.status_code, 200)
                 self.assertTemplateUsed(response, "barters/sessions.html")
-                self.assertContains(response, "All times on this page are shown in UTC.")
+                self.assertContains(response, "All times on this page are shown in Asia/Kolkata.")
                 self.assertIn("no-store", response.headers["Cache-Control"])
                 response = self.client.post(self.url, {"scheduled_for": time_input(), "delivered_skill": self.requested.pk, "duration_hours": 1}, follow=True)
                 self.assertRedirects(response, self.url)
