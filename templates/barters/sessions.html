@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
 {% load account_identity %}
-{% load static %}
+{% load static tz %}
 {% block title %}Sessions &amp; completion - SkillSwap{% endblock %}
 {% block page_class %} sessions-workspace{% endblock %}
-{% block page_styles %}<link href="{% static 'css/sessions.css' %}" rel="stylesheet">{% endblock %}
+{% block page_styles %}<link href="{% static 'css/sessions.css' %}" rel="stylesheet"><script src="{% static 'js/scheduling-timezone.js' %}" defer></script>{% endblock %}
 {% block content %}
+{% timezone time_zone %}
 <section class="container-fluid ss-shell">
   <div class="ss-back-nav">
     <a class="btn btn-outline-primary" href="{% url 'barters:my_requests' %}#barter-{{ barter.pk }}"><span aria-hidden="true">←</span> My Barter Requests</a>
@@ -32,12 +33,21 @@
   <div class="ss-journey">
     {% include 'ui/journey.html' with journey_step='sessions' %}
   </div>
+  <section class="ss-timezone-settings" aria-labelledby="timezone-heading">
+    <div><p class="ss-eyebrow">Your local time</p><h2 id="timezone-heading">Plan in a timezone you know.</h2><p>Currently showing <strong>{{ time_zone }}</strong>. Both participants see the same session in their selected timezone.</p><p class="form-text">Choose your timezone before entering a proposal. Applying a change clears unsaved form entries and remembers your choice for this signed-in browser session. Other pages and email timestamps keep their existing timezone labels.</p></div>
+    <form method="post" action="{% url 'barters:sessions' barter.pk %}" data-timezone-form>
+      {% csrf_token %}<input type="hidden" name="action" value="timezone">
+      {% include 'ui/form_fields.html' with form=timezone_form %}
+      <div class="ss-timezone-actions"><button class="btn btn-primary" type="submit">Apply timezone</button><button class="btn btn-outline-primary" type="button" data-detect-timezone hidden>Use device timezone</button></div>
+      <p class="form-text" role="status" aria-live="polite" data-timezone-status>Device detection is optional and may be inaccurate. You can always choose manually. Without a saved preference, Asia/Kolkata is used.</p>
+    </form>
+  </section>
   <div class="ss-workspace">
     <aside id="propose-session" class="ss-proposal" aria-labelledby="proposal-heading">
       <div class="ss-proposal-heading"><span aria-hidden="true">+</span><p class="ss-eyebrow">Start with a possibility</p><h2 id="proposal-heading">Propose a session</h2></div>
       <p>Choose the skill and duration. Its owner provides the lesson; the other participant learns and pays 1 credit per hour. The other participant must agree to these terms.</p>
       <form method="post" action="{% url 'barters:sessions' barter.pk %}">
-        {% csrf_token %}
+        {% csrf_token %}<input type="hidden" name="action" value="propose">{{ form.input_timezone }}
         {% if form.errors %}<div class="form-error-summary" role="alert" tabindex="-1"><h3 class="h6">Please check the details below.</h3>{{ form.non_field_errors }}<ul>{% for field in form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors.0 }}</a></li>{% endif %}{% endfor %}</ul></div>{% endif %}
         <div class="ss-form-step"><p class="ss-step-label"><span>01</span> What will you share?</p>{% include 'ui/field.html' with field=form.delivered_skill %}</div>
         <div class="ss-form-step"><p class="ss-step-label"><span>02</span> How much time?</p>{% include 'ui/field.html' with field=form.duration_hours %}</div>
@@ -56,15 +66,17 @@
           <div class="ss-card-title">
             <p class="ss-status-row">{% if proposal.settled_at %}{% include 'ui/badge.html' with value='completed' label='Completed' %}{% else %}{% include 'ui/badge.html' with value=proposal.status label=proposal.get_status_display %}{% endif %}<span>Session #{{ proposal.pk }}</span></p>
             <h3>{% if proposal.skill_title %}{{ proposal.skill_title }}{% else %}Session details{% endif %}</h3>
-            <p class="ss-scheduled"><time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }}</p>
+            <p class="ss-scheduled">Local start: <time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }} (UTC{{ proposal.scheduled_for|date:'O' }})</p>
           </div>
         </header>
         <div class="ss-card-details">
         {% if proposal.has_credit_terms %}
-          <dl class="ss-terms"><div><dt>Duration</dt><dd>{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>On completion</dt><dd>{{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>Scheduled end</dt><dd>{{ proposal.ends_at|date:'j M Y, H:i' }} {{ time_zone }}</dd></div></dl>
+          <dl class="ss-terms"><div><dt>Duration</dt><dd>{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>On completion</dt><dd>{{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>Local end</dt><dd><time datetime="{{ proposal.ends_at|date:'c' }}">{{ proposal.ends_at|date:'j M Y, H:i' }}</time> {{ time_zone }} (UTC{{ proposal.ends_at|date:'O' }})</dd></div></dl>
+          <p class="ss-eligibility">Completion confirmation is eligible from <time datetime="{{ proposal.ends_at|date:'c' }}">{{ proposal.ends_at|date:'j M Y, H:i' }}</time> {{ time_zone }} (UTC{{ proposal.ends_at|date:'O' }}) only after both participants agree to the proposal.</p>
           <p class="ss-roles">Provider: {{ proposal.provider|display_name }} (earns). Learner: {{ proposal.learner|display_name }} (pays).</p>
         {% elif proposal.settled_at %}
           <p class="ss-roles">{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }} · Settled session history</p>
+          {% if proposal.ends_at %}<p>Local end: <time datetime="{{ proposal.ends_at|date:'c' }}">{{ proposal.ends_at|date:'j M Y, H:i' }}</time> {{ time_zone }} (UTC{{ proposal.ends_at|date:'O' }})</p>{% endif %}
         {% else %}
           <p class="ss-legacy-note">Some original session terms are unavailable. No duration, roles or credits have been assumed.</p>
         {% endif %}
@@ -80,4 +92,5 @@
     </section>
   </div>
 </section>
+{% endtimezone %}
 {% endblock %}
