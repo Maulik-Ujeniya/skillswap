@@ -170,16 +170,20 @@ class SchedulingTimezoneTests(CreditFixtures, TestCase):
             self.assertEqual(form.cleaned_data["scheduled_for"], expected)
 
     def test_canada_central_historical_and_current_rules_match_django_and_form(self):
-        # IANA 2026e: Winnipeg changes to permanent UTC-05 after October 2026.
-        # Historical winter still differs from summer; do not apply it to 2035.
+        # Keep independent known historical anchors, but don't freeze future law:
+        # IANA 2026e removed Winnipeg's future seasonal changes. Linux may prefer
+        # older system TZif files over the tzdata package used on Windows.
         cases = [
             ("2025-01-11T12:00", "Canada/Central", datetime(2025, 1, 11, 18, tzinfo=UTC)),
             ("2025-07-11T12:00", "Canada/Central", datetime(2025, 7, 11, 17, tzinfo=UTC)),
-            ("2035-01-11T12:00", "Canada/Central", datetime(2035, 1, 11, 17, tzinfo=UTC)),
-            ("2035-07-11T12:00", "Canada/Central", datetime(2035, 7, 11, 17, tzinfo=UTC)),
+            ("2026-01-11T12:00", "Canada/Central", datetime(2026, 1, 11, 18, tzinfo=UTC)),
+            ("2026-07-11T12:00", "Canada/Central", datetime(2026, 7, 11, 17, tzinfo=UTC)),
             ("2035-01-11T12:00", "Asia/Kolkata", datetime(2035, 1, 11, 6, 30, tzinfo=UTC)),
             ("2035-01-11T12:00", "UTC", datetime(2035, 1, 11, 12, tzinfo=UTC)),
         ]
+        for value in ("2035-01-11T12:00", "2035-07-11T12:00"):
+            local = datetime.fromisoformat(value).replace(tzinfo=ZoneInfo("Canada/Central"))
+            cases.append((value, "Canada/Central", local.astimezone(UTC)))
         for value, zone, expected in cases:
             with self.subTest(value=value, zone=zone):
                 local = datetime.fromisoformat(value).replace(tzinfo=ZoneInfo(zone))
@@ -189,34 +193,55 @@ class SchedulingTimezoneTests(CreditFixtures, TestCase):
                 with patch("django.utils.timezone.now", return_value=datetime(2024, 1, 1, tzinfo=UTC)):
                     self.assertTrue(form.is_valid(), form.errors)
                 self.assertEqual(form.fields["scheduled_for"].display_zone, zone)
-                self.assertEqual(form.cleaned_data["scheduled_for"], expected)
+                cleaned = form.cleaned_data["scheduled_for"]
+                self.assertEqual(cleaned, expected)
+                self.assertEqual(cleaned.utcoffset(), timedelta(0))
+                self.assertEqual(timezone.localtime(cleaned, ZoneInfo(zone)).replace(tzinfo=None),
+                                 datetime.fromisoformat(value))
 
     def test_canada_central_historical_dst_gaps_and_folds_are_rejected(self):
-        for value in ("2025-03-09T02:30", "2025-11-02T01:30"):
+        for value in ("2025-03-09T02:30", "2025-11-02T01:30", "2026-03-08T02:30"):
             with self.subTest(value=value):
                 form = self.form(self.data(value, "Canada/Central"))
                 with patch("django.utils.timezone.now", return_value=datetime(2024, 1, 1, tzinfo=UTC)):
                     self.assertFalse(form.is_valid())
                 self.assertEqual(form.errors.as_data()["scheduled_for"][0].code, "ambiguous_timezone")
-        # These clock times are ordinary times under the later permanent rule.
-        for value in ("2035-03-11T02:30", "2035-11-04T01:30"):
-            form = self.form(self.data(value, "Canada/Central"))
-            with patch("django.utils.timezone.now", return_value=NOW):
-                self.assertTrue(form.is_valid(), form.errors)
+
+    def test_future_canada_transition_times_follow_available_iana_rules(self):
+        zone = ZoneInfo("Canada/Central")
+        for value in ("2026-11-01T01:30", "2035-03-11T02:30", "2035-11-04T01:30"):
+            with self.subTest(value=value):
+                local = datetime.fromisoformat(value)
+                # Independently enumerate UTC round trips: zero means a gap,
+                # two distinct instants mean a fold, one means an ordinary time.
+                candidates = set()
+                for fold in (0, 1):
+                    instant = local.replace(tzinfo=zone, fold=fold).astimezone(UTC)
+                    if instant.astimezone(zone).replace(tzinfo=None) == local:
+                        candidates.add(instant)
+                form = self.form(self.data(value, zone.key))
+                with patch("django.utils.timezone.now", return_value=datetime(2024, 1, 1, tzinfo=UTC)):
+                    self.assertEqual(form.is_valid(), len(candidates) == 1, form.errors)
+                if len(candidates) == 1:
+                    self.assertEqual(form.cleaned_data["scheduled_for"], next(iter(candidates)))
+                else:
+                    self.assertEqual(form.errors.as_data()["scheduled_for"][0].code, "ambiguous_timezone")
 
     def test_canada_kolkata_and_utc_proposals_persist_the_same_cleaned_instant(self):
         balances = list(Wallet.objects.order_by("pk").values_list("balance", flat=True))
-        for zone, expected in [
-            ("Canada/Central", datetime(2035, 1, 11, 17, tzinfo=UTC)),
-            ("Asia/Kolkata", datetime(2035, 1, 11, 6, 30, tzinfo=UTC)),
-            ("UTC", datetime(2035, 1, 11, 12, tzinfo=UTC)),
-        ]:
+        value = "2035-01-11T12:00"
+        for zone in ("Canada/Central", "Asia/Kolkata", "UTC"):
+            local = datetime.fromisoformat(value).replace(tzinfo=ZoneInfo(zone))
+            expected = local.astimezone(UTC)
             with self.subTest(zone=zone), patch("django.utils.timezone.now", return_value=NOW):
-                response = self.client.post(self.url, self.data("2035-01-11T12:00", zone))
+                response = self.client.post(self.url, self.data(value, zone))
                 self.assertRedirects(response, self.url)
                 proposal = BarterSession.objects.latest("pk")
                 proposal.refresh_from_db()
                 self.assertEqual(proposal.scheduled_for, expected)
+                self.assertEqual(proposal.scheduled_for.utcoffset(), timedelta(0))
+                self.assertEqual(timezone.localtime(proposal.scheduled_for, ZoneInfo(zone)).replace(tzinfo=None),
+                                 datetime.fromisoformat(value))
                 self.assertEqual(proposal.ends_at, expected + timedelta(hours=2))
                 self.assertIsNone(proposal.settled_at)
         self.assertEqual(BarterSession.objects.count(), 3)
