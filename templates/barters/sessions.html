@@ -64,7 +64,8 @@
         <header class="ss-card-heading">
           <div class="ss-date-tile" aria-hidden="true"><span>{{ proposal.scheduled_for|date:'M' }}</span><strong>{{ proposal.scheduled_for|date:'d' }}</strong><span>{{ proposal.scheduled_for|date:'Y' }}</span></div>
           <div class="ss-card-title">
-            <p class="ss-status-row">{% if proposal.settled_at %}{% include 'ui/badge.html' with value='completed' label='Completed' %}{% else %}{% include 'ui/badge.html' with value=proposal.status label=proposal.get_status_display %}{% endif %}<span>Session #{{ proposal.pk }}</span></p>
+            <p class="ss-status-row">{% if proposal.settled_at %}{% include 'ui/badge.html' with value='completed' label='Completed' %}{% elif proposal.status == 'pending' %}{% include 'ui/badge.html' with value='pending' label='Proposed' %}{% else %}{% include 'ui/badge.html' with value=proposal.status label=proposal.get_status_display %}{% endif %}<span>Session #{{ proposal.pk }}</span></p>
+            <p class="ss-state-summary">{% if proposal.settled_at %}Session completed — both participants confirmed and settlement finished.{% elif proposal.status == 'pending' %}{% if proposal.scheduled_for <= current_time %}Session proposed — the start time has passed; confirmation is unavailable.{% elif user.pk == proposal.proposed_by_id %}Session proposed — waiting for the other participant.{% else %}Session proposed — your response is needed.{% endif %}{% elif proposal.status == 'declined' %}Session declined — this proposal was not accepted.{% elif proposal.provider_completed_at or proposal.learner_completed_at %}Session confirmed — completion is in progress; credits have not transferred.{% else %}Session confirmed — scheduled and awaiting completion.{% endif %}</p>
             <h3>{% if proposal.skill_title %}{{ proposal.skill_title }}{% else %}Session details{% endif %}</h3>
             <p class="ss-scheduled">Local start: <time datetime="{{ proposal.scheduled_for|date:'c' }}">{{ proposal.scheduled_for|date:'j M Y, H:i' }}</time> {{ time_zone }} (UTC{{ proposal.scheduled_for|date:'O' }})</p>
           </div>
@@ -72,7 +73,7 @@
         <div class="ss-card-details">
         {% if proposal.has_credit_terms %}
           <dl class="ss-terms"><div><dt>Duration</dt><dd>{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>On completion</dt><dd>{{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}</dd></div><div><dt>Local end</dt><dd><time datetime="{{ proposal.ends_at|date:'c' }}">{{ proposal.ends_at|date:'j M Y, H:i' }}</time> {{ time_zone }} (UTC{{ proposal.ends_at|date:'O' }})</dd></div></dl>
-          <p class="ss-eligibility">Completion confirmation is eligible from <time datetime="{{ proposal.ends_at|date:'c' }}">{{ proposal.ends_at|date:'j M Y, H:i' }}</time> {{ time_zone }} (UTC{{ proposal.ends_at|date:'O' }}) only after both participants agree to the proposal.</p>
+          {% if not proposal.settled_at and proposal.status != 'declined' %}<p class="ss-eligibility">Completion confirmation is eligible from <time datetime="{{ proposal.ends_at|date:'c' }}">{{ proposal.ends_at|date:'j M Y, H:i' }}</time> {{ time_zone }} (UTC{{ proposal.ends_at|date:'O' }}) only after both participants agree to the proposal.</p>{% endif %}
           <p class="ss-roles">Provider: {{ proposal.provider|display_name }} (earns). Learner: {{ proposal.learner|display_name }} (pays).</p>
         {% elif proposal.settled_at %}
           <p class="ss-roles">{{ proposal.duration_hours }} hour{{ proposal.duration_hours|pluralize }} · Settled session history</p>
@@ -80,13 +81,14 @@
         {% else %}
           <p class="ss-legacy-note">Some original session terms are unavailable. No duration, roles or credits have been assumed.</p>
         {% endif %}
+          <p class="ss-display-zone"><strong>Display timezone:</strong> {{ time_zone }}. The start and end above describe the same session for both participants.</p>
           <p class="ss-proposal-meta">Proposed by {{ proposal.proposed_by|display_name }}. <span>Created {{ proposal.created_at|date:'j M Y, H:i' }} {{ time_zone }}</span></p>
         </div>
         <div class="ss-workflow"><p class="ss-eyebrow">Progress &amp; your next step</p>{% include 'barters/_session_workflow.html' %}</div>
         <footer class="ss-card-footer">Last updated {{ proposal.updated_at|date:'j M Y, H:i' }} {{ time_zone }}</footer>
       </article>
     {% empty %}
-      <div class="ss-empty"><span aria-hidden="true">◷</span><p class="ss-eyebrow">Make room for a new skill</p><h3>Your next session starts with a plan.</h3><p>No session proposals yet. Suggest a time above.</p><p>Choose a skill, set aside some time, and invite your exchange partner to agree.</p><a class="btn btn-primary" href="#propose-session">Plan your first session <span aria-hidden="true">↗</span></a></div>
+      <div class="ss-empty"><span aria-hidden="true">◷</span><p class="ss-eyebrow">Make room for a new skill</p><h3>Your next session starts with a plan.</h3><p>No session proposals yet. Suggest a time above.</p><p>Your partner then confirms or declines. After an agreed session ends, both participants confirm completion here.</p><p>Choose a skill, set aside some time, and invite your exchange partner to agree.</p><a class="btn btn-primary" href="#propose-session">Plan your first session <span aria-hidden="true">↗</span></a></div>
     {% endfor %}
       </div>
     </section>
