@@ -1,0 +1,6 @@
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#edf0e5" class="email-summary" style="width:100%;table-layout:fixed;margin:22px 0 0;background-color:#edf0e5;border:1px solid #d9e0d5;border-radius:16px;">
+  {% for label,value in summary_rows %}<tr>
+    <td class="email-muted email-summary-label" width="31%" style="padding:12px 14px;vertical-align:top;color:#56665c;font-size:13px;line-height:20px;font-weight:600;overflow-wrap:anywhere;">{{ label }}</td>
+    <td class="email-copy email-summary-value" style="padding:12px 14px;vertical-align:top;color:#162f26;font-size:15px;line-height:20px;font-weight:600;word-break:break-word;overflow-wrap:anywhere;">{{ value|default_if_none:"Not recorded" }}</td>
+  </tr>{% endfor %}
+</table>

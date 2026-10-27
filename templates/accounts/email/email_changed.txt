@@ -1,0 +1,6 @@
+Your SkillSwap account email was changed after ownership confirmation. If this was not you, contact SkillSwap support and use account recovery. No password or verification code is included in this notice.
+
+Review account security: {{ action_url }}
+Password recovery: {{ recovery_url }}
+
+The SkillSwap team

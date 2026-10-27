@@ -15,6 +15,7 @@ from django.urls import reverse
 from accounts.models import EmailVerification
 from accounts.identity import friendly_name
 from .models import Notification
+from core.emailing import attach_email_html
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,43 @@ EVENTS = {
     Notification.Event.SESSION_SETTLED: ("Session completed and credits settled", "Both participants confirmed completion. The time credits have transferred."),
     "barter_cancelled": ("Barter request cancelled", "The sender cancelled their pending barter request."),
 }
+
+# Presentation labels only; event creation, eligibility and delivery stay below.
+EMAIL_DESIGN = {
+    "barter_received": ("A new connection", "Your skills caught someone's eye.", "Review barter request", "neutral"),
+    "barter_accepted": ("A shared opportunity", "You're ready to exchange.", "View accepted barter", "positive"),
+    "barter_rejected": ("Your exchange update", "An update on your request.", "View barter request", "negative"),
+    "barter_cancelled": ("Your exchange update", "This request was cancelled.", "View barter request", "negative"),
+    "chat_message": ("Keep the conversation going", "Your exchange has a new message.", "Open private chat", "neutral"),
+    "session_proposed": ("Make time to learn", "A time to share. A skill to learn.", "Review session proposal", "neutral"),
+    "session_confirmed": ("Your session is confirmed", "It's on. Make room to grow.", "View confirmed session", "positive"),
+    "session_declined": ("Your scheduling update", "This time wasn't the right fit.", "Return to scheduling", "negative"),
+    "session_settled": ("Time well shared", "An exchange complete. Value shared.", "View completed session", "positive"),
+}
+
+
+def activity_email_context(event, context):
+    """Format supplied, committed event data without database writes or triggers."""
+    category, headline, action_label, tone = EMAIL_DESIGN[event]
+    rows = [("Skill", context.get("skill_title") or "Skill details unavailable")]
+    if context.get("scheduled_time"):
+        hours = context.get("duration_hours")
+        rows.extend([
+            ("Locality", "All session times below are UTC"),
+            ("Session start", context["scheduled_time"]),
+            ("Session end", context.get("end_time") or "Not recorded"),
+            ("Duration", f"{hours} hour{'s' if hours != 1 else ''}" if hours else "Not recorded"),
+            ("Provider", context.get("provider_name") or "Not recorded"),
+            ("Learner", context.get("learner_name") or "Not recorded"),
+        ])
+        if context.get("settled_time"):
+            rows.append(("Settled at", context["settled_time"]))
+    else:
+        rows.extend([("Requested by", context.get("requester_name") or "Not recorded"),
+                     ("Skill owner", context.get("owner_name") or "Not recorded")])
+    return {**context, "category": category, "headline": headline, "action_label": action_label,
+            "status_tone": tone, "status_label": context.get("status_label") or "View current status in SkillSwap",
+            "summary_rows": rows}
 
 
 def queue_notification_email(notification_id, *, using="default"):
@@ -70,12 +108,14 @@ def _send(*, recipient_id, event, context, using):
         if not email:
             return
         title, introduction = EVENTS[event]
-        body = render_to_string("notifications/email/activity.txt", {
+        data = activity_email_context(event, {
             **context, "username": friendly_name(user), "introduction": introduction,
         })
+        body = render_to_string("notifications/email/activity.txt", data)
         message = EmailMultiAlternatives(
             f"SkillSwap: {title}", body, settings.DEFAULT_FROM_EMAIL, [email],
         )
+        attach_email_html(message, "notifications/email/activity.html", data, user=user)
         if message.send() != 1:
             logger.warning("Transactional email was not accepted (event=%s, recipient_id=%s).", event, recipient_id)
     except Exception:
@@ -86,13 +126,19 @@ def _send(*, recipient_id, event, context, using):
 
 def _context(barter, path, session=None):
     data = {
-        "skill_title": session.skill_title if session else barter.requested_skill.title,
+        "skill_title": (session.skill_title or "Skill details unavailable") if session else barter.requested_skill.title,
         "action_url": settings.PUBLIC_BASE_URL.rstrip("/") + path,
+        "status_label": ("Completed & settled" if session.settled_at else session.get_status_display()) if session else barter.get_status_display(),
+        "requester_name": friendly_name(barter.sender), "owner_name": friendly_name(barter.recipient),
     }
     if session:
         data.update(
             scheduled_time=session.scheduled_for.astimezone(datetime_timezone.utc).strftime("%d %b %Y at %H:%M UTC"),
             duration_hours=session.duration_hours,
+            end_time=session.ends_at.astimezone(datetime_timezone.utc).strftime("%d %b %Y at %H:%M UTC") if session.ends_at else None,
+            provider_name=friendly_name(session.provider) if session.provider_id else None,
+            learner_name=friendly_name(session.learner) if session.learner_id else None,
+            settled_time=session.settled_at.astimezone(datetime_timezone.utc).strftime("%d %b %Y at %H:%M UTC") if session.settled_at else None,
         )
     return data
 
@@ -100,7 +146,7 @@ def _context(barter, path, session=None):
 def _deliver_notification(notification_id, using):
     try:
         item = Notification.objects.using(using).select_related(
-            "barter__requested_skill", "session",
+            "barter__requested_skill", "barter__sender", "barter__recipient", "session__provider", "session__learner",
         ).filter(pk=notification_id).first()
         if not item or item.event_type not in EVENTS or not item.destination_available:
             return
@@ -135,7 +181,7 @@ def _deliver_notification(notification_id, using):
 def _deliver_cancellation(barter_id, using):
     try:
         from barters.models import BarterRequest
-        barter = BarterRequest.objects.using(using).select_related("requested_skill").filter(pk=barter_id).first()
+        barter = BarterRequest.objects.using(using).select_related("requested_skill", "sender", "recipient").filter(pk=barter_id).first()
         if not barter or barter.status != BarterRequest.Status.CANCELLED or barter.sender_id == barter.recipient_id:
             return
         context = _context(barter, reverse("barters:my_requests") + f"#barter-{barter.pk}")

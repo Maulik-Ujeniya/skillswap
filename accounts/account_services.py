@@ -10,12 +10,15 @@ from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
 from django.core.validators import validate_email
 from django.db import connection, transaction
+from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.debug import sensitive_variables
 
-from .email_services import EmailDeliveryError, digest
+from .email_services import EmailDeliveryError, digest, public_link
+from .identity import friendly_name
 from .models import EmailVerification
+from core.emailing import attach_email_html
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -93,11 +96,21 @@ def send_challenge(user, state, email, purpose):
         "password-otp": "Authorize password settings using your current verified email. Never share this code.",
     }
     try:
-        result = EmailMultiAlternatives(
+        context = {
+            "recipient_name": friendly_name(user), "instructions": instructions[purpose], "code": code,
+            "security_headline": {"account-email": "A new address. Still securely you.",
+                                  "verify-current": "Your email. Your proof.",
+                                  "password-otp": "Keep your account in your hands."}[purpose],
+            "security_note": "Your current email remains active until confirmation." if purpose == "account-email"
+                             else "This code only authorizes the action you requested.",
+            "action_url": public_link("accounts:account_password" if purpose == "password-otp" else "accounts:account_email"),
+        }
+        message = EmailMultiAlternatives(
             "SkillSwap account security code",
-            f"{instructions[purpose]}\n\nYour six-digit code: {code}\nExpires in 10 minutes. If you did not request this, ignore it.",
+            render_to_string("accounts/email/security_code.txt", context),
             settings.DEFAULT_FROM_EMAIL, [email],
-        ).send()
+        )
+        result = attach_email_html(message, "accounts/email/security_code.html", context, user=user).send()
         if result != 1:
             raise EmailDeliveryError
     except Exception:
@@ -150,9 +163,11 @@ def clear_challenge(state):
 def notify_previous_address(address):
     # Post-commit failure cannot undo a successful ownership change. Log no transport details.
     try:
-        result = EmailMultiAlternatives("SkillSwap account email changed",
-            "Your SkillSwap account email was changed after ownership confirmation. If this was not you, contact SkillSwap support and use account recovery. No password or verification code is included in this notice.",
-            settings.DEFAULT_FROM_EMAIL, [address]).send()
+        context = {"action_url": public_link("accounts:account_email"),
+                   "recovery_url": public_link("accounts:password_reset")}
+        message = EmailMultiAlternatives("SkillSwap account email changed",
+            render_to_string("accounts/email/email_changed.txt", context), settings.DEFAULT_FROM_EMAIL, [address])
+        result = attach_email_html(message, "accounts/email/email_changed.html", context).send()
         if result != 1:
             logger.warning("Account email security notice was not submitted")
     except Exception:

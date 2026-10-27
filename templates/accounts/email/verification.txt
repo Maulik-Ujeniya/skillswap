@@ -1,4 +1,6 @@
-SkillSwap — A little give. A lot to gain.
+{% autoescape off %}SkillSwap — A little give. A lot to gain.
+
+Hello {{ recipient_name }},
 
 Your email verification code is:
 
@@ -8,3 +10,4 @@ Enter this code at {{ verify_url }}
 
 It expires in 10 minutes. You have five attempts. A new code replaces this one.
 If you did not register for SkillSwap, ignore this email. Never share this code.
+{% endautoescape %}

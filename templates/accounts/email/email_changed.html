@@ -1,0 +1,10 @@
+{% extends 'emails/base.html' %}
+{% block category %}Account security notice{% endblock %}
+{% block headline %}Your account email<br>has changed.{% endblock %}
+{% block email_content %}
+<p class="email-copy" style="margin:0;color:#162f26;font-size:16px;line-height:26px;">Your SkillSwap account email was changed after ownership confirmation. This notice was sent to your previous verified address.</p>
+{% include 'emails/_status.html' with status_label='Email change confirmed' status_tone='positive' %}
+<p class="email-muted" style="margin:18px 0 0;color:#56665c;font-size:14px;line-height:23px;">If this was not you, contact SkillSwap support and use account recovery. No password, new email address or verification code is included in this notice.</p>
+{% include 'emails/_button.html' with action_label='Review account security' %}
+<p style="margin:18px 0 0;font-size:14px;line-height:23px;"><a class="email-link" href="{{ recovery_url }}" style="color:#145c46;">Open password recovery</a></p>
+{% endblock %}

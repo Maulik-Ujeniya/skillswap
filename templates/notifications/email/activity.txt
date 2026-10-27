@@ -3,8 +3,13 @@
 {{ introduction }}
 
 Skill: {{ skill_title }}
+Status: {{ status_label }}
 {% if scheduled_time %}Session time: {{ scheduled_time }}
+{% if end_time %}Session end: {{ end_time }}
+{% endif %}Provider: {{ provider_name|default:"Not recorded" }}
+Learner: {{ learner_name|default:"Not recorded" }}
 {% if duration_hours %}Duration: {{ duration_hours }} hour{{ duration_hours|pluralize }}
+{% endif %}{% if settled_time %}Settled at: {{ settled_time }}
 {% endif %}{% endif %}{% if credit_kind %}You {{ credit_kind }} {{ credits }} time credit{{ credits|pluralize }}.
 These are the settled credits for this session, not your current wallet balance.
 Wallet and transaction history: {{ wallet_url }}

@@ -1,0 +1,9 @@
+{% extends 'emails/base.html' %}
+{% block category %}Start something good{% endblock %}
+{% block headline %}Your next exchange<br>starts here.{% endblock %}
+{% block email_content %}
+<p class="email-copy" style="margin:0;color:#162f26;font-size:16px;line-height:26px;">One quick step before you join the community. Enter this code to verify your SkillSwap email.</p>
+{% include 'emails/_code.html' %}
+<p class="email-muted" style="margin:0;color:#56665c;font-size:14px;line-height:23px;">You have five attempts. Requesting a new code replaces this one. If you did not register, ignore this email.</p>
+{% include 'emails/_button.html' with action_url=verify_url action_label='Verify my email' %}
+{% endblock %}

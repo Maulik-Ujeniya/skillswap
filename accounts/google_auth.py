@@ -87,7 +87,7 @@ class SkillSwapSocialAdapter(DefaultSocialAccountAdapter):
             user=user, email=user.email, legacy_access=False, verified_at=now,
         )
         try:
-            send_template("welcome", user.email, {"login_url": public_link("accounts:login")})
+            send_template("welcome", user.email, {"user": user, "login_url": public_link("accounts:login")})
         except Exception:
             # A failed welcome delivery must not leave a partial signup/credits.
             # Raise outside allauth's response exception handling to roll back.

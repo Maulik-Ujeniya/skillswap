@@ -1,9 +1,15 @@
-Welcome to SkillSwap!
+{% autoescape off %}Welcome to SkillSwap!
+
+Hello {{ recipient_name }},
 
 Your email is now verified. Share what you know, discover something new, and make a connection.
 
 Log in to explore your dashboard: {{ login_url }}
 
+Explore your dashboard: {{ dashboard_url }}
+{% if welcome_credits %}Your once-only welcome award: {{ welcome_credits }} time credits. This is your welcome award, not a live wallet balance.
+{% endif %}
 Your time is your currency: one completed hour = one time credit, transferred only after both participants confirm completion.
 
 The SkillSwap team
+{% endautoescape %}

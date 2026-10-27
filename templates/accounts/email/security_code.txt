@@ -1,0 +1,13 @@
+{% autoescape off %}Hello {{ recipient_name }},
+
+{{ instructions }}
+
+Your six-digit code: {{ code }}
+Expires in 10 minutes. This code can be used once. If you did not request this, ignore it.
+{{ security_note }}
+
+Continue securely: {{ action_url }}
+Never share this code.
+
+The SkillSwap team
+{% endautoescape %}

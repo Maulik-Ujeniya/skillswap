@@ -1,0 +1,11 @@
+{% extends 'emails/base.html' %}
+{% block category %}Welcome to your community{% endblock %}
+{% block headline %}What you know<br>can open doors.{% endblock %}
+{% block email_content %}
+{% include 'emails/_status.html' with status_label='Email verified' status_tone='positive' %}
+<p class="email-copy" style="margin:0;color:#162f26;font-size:16px;line-height:26px;">Welcome to SkillSwap. Share what you know, learn something new, and make a connection through a skill exchange.</p>
+{% if welcome_credits %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#edf5dc" class="email-highlight" style="margin:22px 0;width:100%;background-color:#edf5dc;border:1px solid #d4f287;border-radius:16px;"><tr><td class="email-highlight-pad" style="padding:22px;color:#103b2e;"><p class="email-highlight-title" style="margin:0 0 5px;color:#145c46;font-size:11px;line-height:18px;font-weight:700;letter-spacing:1px;">YOUR WELCOME CREDIT AWARD</p><p class="email-highlight-value" style="margin:0;color:#103b2e;font-size:32px;line-height:40px;font-weight:750;">{{ welcome_credits }} time credits</p><p class="email-highlight-copy" style="margin:8px 0 0;color:#145c46;font-size:13px;line-height:21px;">Awarded once to help you get started. This is your welcome award, not a live wallet balance.</p></td></tr></table>{% endif %}
+<p class="email-muted" style="margin:18px 0 0;color:#56665c;font-size:14px;line-height:23px;">One completed hour = one time credit. Credits move only after both participants confirm completion. SkillSwap exchanges time and skills, not money.</p>
+{% include 'emails/_button.html' with action_url=dashboard_url action_label='Explore my dashboard' %}
+<p class="email-muted" style="margin:15px 0 0;color:#56665c;font-size:13px;line-height:21px;">You may be asked to <a class="email-link" href="{{ login_url }}" style="color:#145c46;">sign in</a> first.</p>
+{% endblock %}
