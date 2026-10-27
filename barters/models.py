@@ -23,11 +23,12 @@ class BarterRequest(models.Model):
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="received_barter_requests"
     )
+    # Keep every referenced listing and its exchange history; do not cascade or detach.
     requested_skill = models.ForeignKey(
-        SkillListing, on_delete=models.CASCADE, related_name="barter_requests"
+        SkillListing, on_delete=models.PROTECT, related_name="barter_requests"
     )
     offered_skill = models.ForeignKey(
-        SkillListing, on_delete=models.SET_NULL, null=True, blank=True,
+        SkillListing, on_delete=models.PROTECT, null=True, blank=True,
         related_name="offered_barter_requests",
     )
     message = models.TextField(max_length=500, validators=[MaxLengthValidator(500)])
@@ -127,7 +128,7 @@ class BarterSession(models.Model):
     )
     scheduled_for = models.DateTimeField()
     # Null terms preserve pre-credit sessions without inventing consent or hours.
-    delivered_skill = models.ForeignKey(SkillListing, on_delete=models.SET_NULL, null=True, blank=True, related_name="delivery_sessions")
+    delivered_skill = models.ForeignKey(SkillListing, on_delete=models.PROTECT, null=True, blank=True, related_name="delivery_sessions")
     skill_title = models.CharField(max_length=120, blank=True)
     provider = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="provided_sessions")
     learner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="learning_sessions")

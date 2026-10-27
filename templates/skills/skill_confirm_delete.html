@@ -5,12 +5,18 @@
   <div class="profile-form-card dashboard-card mx-auto listing-copy">
     <p class="eyebrow">Manage your skills</p>
     <h1 class="auth-title">Delete Skill</h1>
+    {% if deletion_blocked %}
+    <div role="alert"><h2 class="h5">This skill is part of an exchange</h2><p><strong>{{ listing.title }}</strong> cannot be deleted because an existing barter or session references it. Keeping it preserves exchange history, messages, reviews and credit records.</p></div>
+    <p>You can still edit this skill’s availability. Existing exchanges and history are kept.</p>
+    <div class="d-flex flex-wrap gap-3"><a class="btn btn-primary" href="{% url 'skills:edit' listing.pk %}">Edit skill availability</a><a class="btn btn-outline-primary" href="{% url 'skills:my_skills' %}">Back to My Skills</a></div>
+    {% else %}
     <p>Are you sure you want to delete <strong>{{ listing.title }}</strong>? This cannot be undone.</p>
     <form method="post" class="d-flex flex-wrap align-items-center gap-3">
       {% csrf_token %}
       <button type="submit" class="btn btn-danger">Delete skill permanently</button>
       <a href="{{ listing.get_absolute_url }}">Cancel</a>
     </form>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

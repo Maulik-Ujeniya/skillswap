@@ -133,13 +133,14 @@ class SessionWorkflowPolishTests(CreditFixtures, TestCase):
         self.assertEqual(self.client.post(self.action("credits:complete", proposal)).status_code, 302)
         self.assert_balances()
 
-    def test_legacy_terms_and_settled_deleted_skill_history_remain_truthful(self):
+    def test_legacy_terms_and_settled_missing_skill_reference_remain_truthful(self):
         BarterSession.objects.create(barter_request=self.accepted, proposed_by=self.sender,
                                     scheduled_for=timezone.now() - timedelta(days=2), status="confirmed")
         proposal = self.ended(skill=self.offered)
         confirm_completion(session_id=proposal.pk, actor=self.sender)
         confirm_completion(session_id=proposal.pk, actor=self.recipient)
-        self.offered.delete()
+        # Simulate a pre-protection historical missing FK without deleting a referenced skill.
+        BarterSession.objects.filter(pk=proposal.pk).update(delivered_skill=None)
         response = self.client.get(self.url)
         self.assertContains(response, "No duration, roles or credits have been assumed.")
         self.assertContains(response, "Your provider/learner role is not recorded")

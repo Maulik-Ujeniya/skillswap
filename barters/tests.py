@@ -5,6 +5,7 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, close_old_connections, transaction
+from django.db.models.deletion import ProtectedError
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
@@ -110,11 +111,12 @@ class BarterModelTests(BarterFixtures, TestCase):
             barter.full_clean()
         self.assertIn("status", caught.exception.message_dict)
 
-    def test_deleting_offered_skill_clears_offer_and_preserves_request_and_users(self):
+    def test_deleting_offered_skill_is_blocked_and_preserves_request_and_users(self):
         barter = self.make_request()
-        self.offered.delete()
+        with self.assertRaises(ProtectedError):
+            self.offered.delete()
         barter.refresh_from_db()
-        self.assertIsNone(barter.offered_skill)
+        self.assertEqual(barter.offered_skill_id, self.offered.pk)
         self.assertEqual(User.objects.count(), 3)
         self.assertTrue(User.objects.get(pk=self.sender.pk).profile)
 
