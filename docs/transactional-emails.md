@@ -1,5 +1,9 @@
 # Transactional activity emails (Milestone 27)
 
+Milestone 30 presentation and current email-rendering QA are documented in
+[`branded-emails.md`](branded-emails.md). The event/delivery guarantees below remain
+applicable; their original manual-QA notes describe Milestone 27, not new HTML QA.
+
 Activity mail uses the existing Django email backend and sender settings. There
 are no new dependencies, URLs, database tables, migrations or page changes.
 Authentication verification, welcome and password-reset email services remain

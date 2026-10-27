@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>{{ email_title|default:"An update from SkillSwap" }}</title>
+  <style>
+    :root { color-scheme:light dark; supported-color-schemes:light dark; }
+    a:focus-visible { outline:3px solid #8c4c12; outline-offset:4px; }
+    .email-button:hover { background-color:#e4f5b6 !important; }
+    a { -webkit-tap-highlight-color:#d4f287; }
+    a[x-apple-data-detectors] { color:inherit !important; text-decoration:underline !important; }
+    @media screen and (max-width:620px) {
+      .email-wrap { padding:10px 6px !important; }
+      .email-card { border-radius:16px !important; }
+      .email-pad { padding:23px 18px !important; }
+      .email-header,.email-head { background-color:#f1f2e9 !important; background-image:none !important; }
+      .email-head { padding:19px 18px !important; border-radius:15px 15px 0 0 !important; }
+      .email-wordmark { color:#162f26 !important; font-size:25px !important; line-height:30px !important; }
+      .email-wordmark-accent { color:#145c46 !important; }
+      .email-wordmark-dot { color:#97542c !important; }
+      .email-motto { color:#56665c !important; font-size:9px !important; line-height:14px !important; letter-spacing:1px !important; }
+      .email-category { margin-bottom:10px !important; letter-spacing:1.4px !important; }
+      .email-title { margin-bottom:18px !important; font-size:25px !important; line-height:31px !important; letter-spacing:-0.4px !important; }
+      .email-copy { font-size:15px !important; line-height:24px !important; }
+      .email-summary { margin-top:18px !important; border-radius:12px !important; }
+      .email-summary-label { width:32% !important; padding:9px 10px !important; font-size:12px !important; line-height:19px !important; }
+      .email-summary-value { padding:9px 10px !important; font-size:14px !important; line-height:20px !important; }
+      .email-highlight { margin:18px 0 !important; border-radius:12px !important; }
+      .email-highlight-pad { padding:17px 14px !important; }
+      .email-highlight-value { font-size:27px !important; line-height:34px !important; }
+      .email-code { font-size:30px !important; line-height:38px !important; letter-spacing:4px !important; }
+      .email-status { padding:5px 9px !important; }
+      .email-action { width:100% !important; margin-top:20px !important; }
+      .email-button-cell,.email-button { background-color:#f0c6a8 !important; border-color:#a65a2c !important; }
+      .email-button { display:block !important; box-sizing:border-box !important; width:100% !important; padding:12px 16px !important; color:#162f26 !important; font-size:15px !important; line-height:22px !important; text-align:center !important; border-radius:10px !important; }
+      .email-button:hover { background-color:#f6d5bc !important; }
+      .email-footer { padding:19px 18px !important; }
+      .email-footer .email-copy { font-size:13px !important; line-height:20px !important; }
+    }
+    @media (prefers-color-scheme:dark) {
+      .email-bg { background-color:#171d1b !important; }
+      .email-card,.email-pad { background-color:#242e29 !important; }
+      .email-copy,.email-title { color:#f2f4ec !important; }
+      .email-muted { color:#c3cec5 !important; }
+      .email-summary { background-color:#303c34 !important; border-color:#55665b !important; }
+      .email-rule { border-color:#55665b !important; }
+      .email-footer { background-color:#202923 !important; }
+      .email-highlight { background-color:#344638 !important; border-color:#687d59 !important; }
+      .email-highlight-title,.email-highlight-copy { color:#e0edcc !important; }
+      .email-highlight-value,.email-code { color:#f2f7e9 !important; }
+      .email-status { background-color:#344638 !important; color:#e0edcc !important; border-color:#687d59 !important; }
+      .email-status-negative { background-color:#493533 !important; color:#ffd8d0 !important; border-color:#95645b !important; }
+      .email-status-positive { background-color:#2b473a !important; color:#d4f0dd !important; border-color:#628672 !important; }
+      .email-link { color:#d4f287 !important; }
+      .email-category { color:#d4f287 !important; }
+      a:focus-visible { outline-color:#d4f287; }
+    }
+    @media screen and (max-width:620px) and (prefers-color-scheme:dark) {
+      .email-header,.email-head { background-color:#29362e !important; background-image:none !important; }
+      .email-wordmark { color:#f2f4ec !important; }
+      .email-wordmark-accent { color:#d4f287 !important; }
+      .email-wordmark-dot { color:#f0c6a8 !important; }
+      .email-motto { color:#c3cec5 !important; }
+      .email-button-cell,.email-button { background-color:#f0c6a8 !important; border-color:#f0c6a8 !important; }
+      .email-button { color:#162f26 !important; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+  </style>
+  <!--[if mso]><style>body,table,td,a,h1,p { font-family:Arial,sans-serif !important; } table { border-collapse:collapse; }</style><![endif]-->
+</head>
+<body class="email-bg" style="margin:0;padding:0;width:100%;background-color:#f6f6ef;color:#162f26;font-family:'Segoe UI',Aptos,Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;">
+  <div aria-hidden="true" style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">{% block preheader %}A secure update from SkillSwap. Review the details in your account.{% endblock %}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-bg" style="width:100%;background-color:#f6f6ef;">
+    <tr><td align="center" class="email-wrap" style="padding:36px 16px;">
+      <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fffef9" class="email-card" style="width:100%;max-width:600px;table-layout:fixed;border:1px solid #d9e0d5;border-radius:24px;background-color:#fffef9;overflow:hidden;">
+        <tr><td>{% include 'emails/_header.html' %}</td></tr>
+        <tr><td bgcolor="#fffef9" class="email-pad" style="padding:36px;background-color:#fffef9;overflow-wrap:anywhere;word-wrap:break-word;">
+          <p class="email-category" style="margin:0 0 14px;color:#145c46;font-size:11px;line-height:18px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">{% block category %}Your SkillSwap{% endblock %}</p>
+          <h1 class="email-title" style="margin:0 0 22px;color:#162f26;font-size:34px;line-height:40px;font-weight:750;letter-spacing:-0.8px;">{% block headline %}A little give.<br>A lot to gain.{% endblock %}</h1>
+          <p class="email-copy" style="margin:0 0 12px;color:#162f26;font-size:16px;line-height:26px;">Hello {{ recipient_name }},</p>
+          {% block email_content %}{% endblock %}
+          <p class="email-copy" style="margin:28px 0 0;color:#162f26;font-size:15px;line-height:24px;">Here for your next exchange,<br><strong>The SkillSwap team</strong></p>
+        </td></tr>
+        <tr><td>{% include 'emails/_footer.html' %}</td></tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td></tr>
+  </table>
+</body>
+</html>

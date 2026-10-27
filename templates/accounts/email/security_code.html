@@ -1,0 +1,9 @@
+{% extends 'emails/base.html' %}
+{% block category %}Account security{% endblock %}
+{% block headline %}{{ security_headline }}{% endblock %}
+{% block email_content %}
+<p class="email-copy" style="margin:0;color:#162f26;font-size:16px;line-height:26px;">{{ instructions }}</p>
+{% include 'emails/_code.html' %}
+<p class="email-muted" style="margin:0;color:#56665c;font-size:14px;line-height:23px;">{{ security_note }} If you did not request this, ignore it. Never share or forward this code.</p>
+{% include 'emails/_button.html' with action_label='Continue securely' %}
+{% endblock %}

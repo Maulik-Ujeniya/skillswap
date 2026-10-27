@@ -14,6 +14,8 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from .models import EmailRateLimit, EmailVerification
+from .identity import friendly_name
+from core.emailing import attach_email_html
 
 User = get_user_model()
 
@@ -45,11 +47,22 @@ def request_allowed(request, action, email="", ip_limit=20, email_limit=5):
 
 
 def send_template(kind, recipient, context):
+    user = context.get("user")
+    context = {**context, "recipient_name": friendly_name(user) if user else "there"}
+    if kind == "welcome":
+        from credits.models import CreditTransaction
+        context.update(
+            dashboard_url=public_link("accounts:dashboard"),
+            welcome_credits=CreditTransaction.objects.filter(
+                wallet__user=user, kind=CreditTransaction.Kind.WELCOME,
+            ).values_list("amount", flat=True).first() if user else None,
+        )
     message = EmailMultiAlternatives(
         {"verification": "Verify your SkillSwap email", "welcome": "Welcome to SkillSwap"}[kind],
         render_to_string(f"accounts/email/{kind}.txt", context),
         settings.DEFAULT_FROM_EMAIL, [recipient],
     )
+    attach_email_html(message, f"accounts/email/{kind}.html", context, user=user)
     # No console logging, including when SMTP raises an exception containing credentials.
     if message.send() != 1:
         raise EmailDeliveryError
@@ -98,7 +111,7 @@ def send_code(user_id):
     state.sent_at, state.send_count = now, state.send_count + 1
     state.save()
     try:
-        send_template("verification", state.email, {"code": code, "verify_url": public_link("accounts:verify_email")})
+        send_template("verification", state.email, {"user": user, "code": code, "verify_url": public_link("accounts:verify_email")})
     except Exception:
         # Roll back replacement codes and cooldown when delivery fails.
         raise EmailDeliveryError from None
@@ -127,7 +140,7 @@ def verify_code(email, code):
         return False
     try:
         if not state.welcome_sent_at:
-            send_template("welcome", state.email, {"login_url": public_link("accounts:login")})
+            send_template("welcome", state.email, {"user": user, "login_url": public_link("accounts:login")})
             state.welcome_sent_at = now
     except Exception:
         # Fail closed: a transport error must not activate the account.

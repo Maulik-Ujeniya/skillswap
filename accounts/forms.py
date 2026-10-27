@@ -83,12 +83,17 @@ class RecoveryForm(BootstrapFormMixin, PasswordResetForm):
                   to_email, html_email_template_name=None):
         from django.core.mail import EmailMultiAlternatives
         from django.template.loader import render_to_string
+        from django.urls import reverse
+        from core.emailing import attach_email_html
         # Django's default implementation logs transport tracebacks. Do not expose
         # SMTP diagnostics or account identifiers through that logging path.
         try:
-            EmailMultiAlternatives("Reset your SkillSwap password",
-                                   render_to_string(email_template_name, context),
-                                   from_email, [to_email]).send()
+            data = {**context, "reset_url": context["protocol"] + "://" + context["domain"] + reverse(
+                "accounts:password_reset_confirm", kwargs={"uidb64": context["uid"], "token": context["token"]}),
+                "reset_summary": [("Link expiry", "One hour"), ("One-time link", "Stops working after your password changes")]}
+            message = EmailMultiAlternatives("Reset your SkillSwap password",
+                                            render_to_string(email_template_name, context), from_email, [to_email])
+            attach_email_html(message, "accounts/email/password_reset.html", data, user=context.get("user")).send()
         except Exception:
             pass
 
