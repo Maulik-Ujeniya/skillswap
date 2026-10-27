@@ -73,7 +73,10 @@ def skill_edit(request, pk):
         request.POST if request.method == "POST" else None, instance=listing
     )
     if request.method == "POST" and form.is_valid():
-        form.save()
+        # A concurrent moderation action may have changed this stale instance's
+        # visibility. Write only owner-editable fields, never moderator state.
+        listing = form.save(commit=False)
+        listing.save(update_fields=[*form._meta.fields, "updated_at"])
         messages.success(request, "Your skill listing has been updated.")
         return redirect(listing)
     return render(request, "skills/skill_form.html", {"form": form, "listing": listing})
