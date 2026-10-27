@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, UserChangeForm, PasswordResetForm, SetPasswordForm, UsernameField
 from django.contrib.auth import get_user_model
+from django.contrib.admin.forms import AdminAuthenticationForm
 
 
 class BootstrapFormMixin:
@@ -24,16 +25,23 @@ class RegistrationForm(BootstrapFormMixin, UserCreationForm):
         return email
 
 
-class LoginForm(BootstrapFormMixin, AuthenticationForm):
-    username = UsernameField(label="Email or username", max_length=254,
-                               widget=forms.TextInput(attrs={"autocomplete": "username"}))
-
+class LoginThrottleMixin:
+    """Share database-backed attempt budgets across member and admin login."""
     def clean(self):
         from .email_services import request_allowed
         if self.request and not request_allowed(self.request, "login", self.data.get("username", ""),
                                                 ip_limit=30, email_limit=10):
             raise self.get_invalid_login_error()
         return super().clean()
+
+
+class LoginForm(LoginThrottleMixin, BootstrapFormMixin, AuthenticationForm):
+    username = UsernameField(label="Email or username", max_length=254,
+                               widget=forms.TextInput(attrs={"autocomplete": "username"}))
+
+
+class ThrottledAdminAuthenticationForm(LoginThrottleMixin, AdminAuthenticationForm):
+    """Keep Django's active/staff validation and admin-specific error messages."""
 
 
 class AccountChangeForm(UserChangeForm):
