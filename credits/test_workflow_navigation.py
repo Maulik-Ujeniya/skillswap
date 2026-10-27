@@ -148,11 +148,12 @@ class SessionWorkflowNavigationTests(CreditFixtures, TestCase):
             self.assertContains(response, 'href="' + self.history + '"')
             self.assertNotContains(response, self.completion_action(proposal))
 
-    def test_settled_session_stays_complete_when_offered_skill_is_deleted(self):
+    def test_settled_session_stays_complete_with_a_legacy_missing_delivery_reference(self):
         proposal = self.ended(skill=self.offered)
         confirm_completion(session_id=proposal.pk, actor=self.sender)
         confirm_completion(session_id=proposal.pk, actor=self.recipient)
-        self.offered.delete()
+        # Simulate a pre-protection historical missing FK without deleting a referenced skill.
+        BarterSession.objects.filter(pk=proposal.pk).update(delivered_skill=None)
         response = self.client.get(self.url)
         self.assertContains(response, "Credit transfer: complete.")
         self.assertContains(response, '<p class="ss-completion-progress"><strong>Completion progress: 2 of 2 confirmed.</strong></p>', html=True)

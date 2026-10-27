@@ -1,6 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
@@ -83,7 +85,20 @@ def skill_edit(request, pk):
 def skill_delete(request, pk):
     listing = get_object_or_404(SkillListing, pk=pk, owner=request.user)
     if request.method == "POST":
-        listing.delete()
+        try:
+            # Use the same listing-row lock as barter creation. References remain
+            # protected by the model relationships, not just this page's hint.
+            with transaction.atomic():
+                listing = get_object_or_404(SkillListing.objects.select_for_update(), pk=pk, owner=request.user)
+                listing.delete()
+        except ProtectedError:
+            return render(request, "skills/skill_confirm_delete.html", {
+                "listing": listing, "deletion_blocked": True,
+            }, status=409)
         messages.success(request, "Your skill listing has been deleted.")
         return redirect("skills:my_skills")
-    return render(request, "skills/skill_confirm_delete.html", {"listing": listing})
+    deletion_blocked = (listing.barter_requests.exists() or listing.offered_barter_requests.exists()
+                        or listing.delivery_sessions.exists())
+    return render(request, "skills/skill_confirm_delete.html", {
+        "listing": listing, "deletion_blocked": deletion_blocked,
+    })
