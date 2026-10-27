@@ -152,3 +152,22 @@
   .sessions-workspace .ss-empty h3 { font-size:32px; }
 }
 @media (prefers-reduced-motion:reduce) { .sessions-workspace .ss-shell .btn { transition:none; } .sessions-workspace .ss-shell .btn:hover { transform:none; } }
+
+/* M31: clear state, role and next-action hierarchy; scoped to sessions only. */
+.sessions-workspace .ss-state-summary { margin:0 0 12px; color:var(--muted); font-size:13px; line-height:1.7; }
+.sessions-workspace .ss-display-zone { margin:0 0 18px; font-size:12px; line-height:1.8; color:var(--muted); }
+.sessions-workspace .ss-your-role { padding-bottom:14px; border-bottom:1px solid var(--line); font-size:13px; }
+.sessions-workspace .ss-next-action { margin:18px 0; padding:16px 18px; border:1px solid var(--control-line); border-left:4px solid var(--brand); border-radius:12px; background:var(--surface); color:var(--ink); }
+.sessions-workspace .ss-next-action .ss-eyebrow { color:var(--brand); margin:0 0 7px; }
+.sessions-workspace .ss-next-action p:last-child { margin-bottom:0; }
+.sessions-workspace .ss-session-card[data-state='completed'] .ss-next-action { background:var(--accent-soft); }
+.sessions-workspace .ss-participant-progress { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:0; list-style:none; }
+.sessions-workspace .ss-participant-progress li { padding:12px; margin:0; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.sessions-workspace .ss-workflow .btn { min-height:44px; white-space:normal; text-align:center; }
+.sessions-workspace .ss-wallet-action { margin-top:10px; }
+@media (max-width:767px) {
+  .sessions-workspace .ss-participant-progress { grid-template-columns:minmax(0,1fr); }
+  .sessions-workspace .ss-next-action { padding:14px; }
+  .sessions-workspace .ss-workflow form,.sessions-workspace .ss-workflow form .btn { width:100%; }
+  .sessions-workspace .ss-wallet-action { width:100%; }
+}

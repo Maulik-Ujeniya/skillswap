@@ -5,10 +5,11 @@
   <div class="profile-form-card dashboard-card mx-auto">
     <p class="eyebrow">Session status</p>
     <h1 class="auth-title">Unable to update this session</h1>
+    <p>Review the current session status before trying again. Completion still requires both participants and sufficient learner credits.</p>
     {% for error in errors %}<p role="alert">{{ error }}</p>{% endfor %}
     <div class="d-flex flex-wrap gap-3">
-      <a href="{% url 'barters:sessions' barter_id %}#session-list">Back to Sessions &amp; completion</a>
-      <a href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a>
+      <a class="btn btn-outline-primary" href="{% url 'barters:sessions' barter_id %}#session-list">Back to Sessions &amp; completion</a>
+      <a class="btn btn-outline-primary" href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a>
     </div>
   </div>
 </section>

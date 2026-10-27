@@ -1,9 +1,16 @@
 {% load account_identity %}
+{% if user.pk == proposal.provider_id %}
+  <p class="ss-your-role"><strong>Your role: Provider.</strong> {% if proposal.settled_at %}You earned {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} for this session.{% elif proposal.status == 'declined' %}This proposal was declined. No credits were transferred for it.{% elif not proposal.has_credit_terms %}The recorded role is historical; this session cannot transfer credits.{% else %}You are the provider and will earn {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} only after both confirm completion and settlement succeeds.{% endif %}</p>
+{% elif user.pk == proposal.learner_id %}
+  <p class="ss-your-role"><strong>Your role: Learner.</strong> {% if proposal.settled_at %}You paid {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} for this session.{% elif proposal.status == 'declined' %}This proposal was declined. No credits were transferred for it.{% elif not proposal.has_credit_terms %}The recorded role is historical; this session cannot transfer credits.{% else %}You are the learner and will pay {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} only after both confirm completion and settlement succeeds.{% endif %}</p>
+{% else %}
+  <p class="ss-your-role">Your provider/learner role is not recorded for this historical session.</p>
+{% endif %}
 {% if proposal.settled_at %}
   <p class="ss-completion-progress"><strong>Completion progress: 2 of 2 confirmed.</strong></p>
   <p class="text-success">Credit transfer: complete. {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} transferred from {{ proposal.learner|display_name }} to {{ proposal.provider|display_name }} on {{ proposal.settled_at|date:'j M Y, H:i' }} {{ time_zone }}.</p>
   <p>No further completion action is needed. This session cannot transfer credits again.</p>
-  <p><strong>Next:</strong> <a href="{% url 'credits:wallet' %}#transaction-history">View your transaction history</a>.</p>
+  <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> <a href="{% url 'credits:wallet' %}#transaction-history">View your transaction history</a>.</p></div>
   {% if proposal.has_reviewed %}
     <p>Review submitted. Your published review cannot be changed.</p>
   {% else %}
@@ -12,61 +19,56 @@
 {% else %}
   {% if not proposal.has_credit_terms %}
     <p class="text-muted">This session has no complete credit terms: its skill, participants or duration are missing or its skill is no longer available. It cannot transfer credits.</p>
-    <p><strong>Next:</strong> <a href="#propose-session">Propose a new session with a skill and duration</a> and have the other participant agree. Existing session details will stay in your history.</p>
+    <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> <a href="#propose-session">Propose a new session with a skill and duration</a> and have the other participant agree. Existing session details will stay in your history.</p></div>
   {% endif %}
   {% if proposal.status == 'pending' %}
     <p><strong>Credit transfer:</strong> not started. The proposal must be agreed before either participant can confirm completion.</p>
     {% if proposal.scheduled_for <= current_time %}
-      <p><strong>Next:</strong> <a href="#propose-session">Propose a new future time</a>. This proposed start time has passed, so it can no longer be confirmed.</p>
+      <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> <a href="#propose-session">Propose a new future time</a>. This proposed start time has passed, so it can no longer be confirmed.</p></div>
       {% if user.pk != proposal.proposed_by_id %}
         <p>You can also decline the expired proposal below.</p>
       {% else %}
         <p>Only the other participant can decline this proposal.</p>
       {% endif %}
     {% elif user.pk == proposal.proposed_by_id %}
-      <p><strong>Next:</strong> wait for the other participant to agree to the proposal.</p>
+      <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> wait for the other participant to agree to the proposal.</p></div>
       <p class="text-muted">Waiting for the other participant to respond. You cannot confirm your own proposal.</p>
     {% else %}
-      <p><strong>Next:</strong> review the session details, then confirm the proposal or decline it. Confirming the proposal agrees to the session; it does not confirm completion or transfer credits.</p>
+      <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> review the session details, then confirm the proposal or decline it. Confirming the proposal agrees to the session; it does not confirm completion or transfer credits.</p></div>
     {% endif %}
     {% if user.pk != proposal.proposed_by_id %}
       <div class="d-flex flex-wrap gap-3 mb-3">
         {% if proposal.scheduled_for > current_time %}
-          <form method="post" action="{% url 'barters:session_confirm' proposal.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Confirm proposal</button></form>
+          <form method="post" action="{% url 'barters:session_confirm' proposal.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary">Confirm proposal — agree to session</button></form>
         {% endif %}
         <form method="post" action="{% url 'barters:session_decline' proposal.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-danger">Decline proposal</button></form>
       </div>
     {% endif %}
   {% elif proposal.status == 'declined' %}
     <p><strong>Credit transfer:</strong> unavailable. This proposal was declined, so it cannot be completed and no credits will transfer.</p>
-    <p><strong>Next:</strong> <a href="#propose-session">Propose another session</a> if you still want to exchange this skill.</p>
+    <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> <a href="#propose-session">Propose another session</a> if you still want to exchange this skill.</p></div>
   {% elif proposal.status == 'confirmed' and proposal.has_credit_terms %}
     <p><strong>Session agreed.</strong> Both participants agreed to the skill, roles, duration and time.</p>
     <p class="ss-completion-progress"><strong>Completion progress: {% if proposal.provider_completed_at and proposal.learner_completed_at %}2{% elif proposal.provider_completed_at or proposal.learner_completed_at %}1{% else %}0{% endif %} of 2 confirmed.</strong></p>
-    <ul>
+    <ul class="ss-participant-progress">
       <li>{{ proposal.provider|display_name }} (provider): {% if proposal.provider_completed_at %}completion confirmed on {{ proposal.provider_completed_at|date:'j M Y, H:i' }} {{ time_zone }}{% else %}completion not yet confirmed{% endif %}.</li>
       <li>{{ proposal.learner|display_name }} (learner): {% if proposal.learner_completed_at %}completion confirmed on {{ proposal.learner_completed_at|date:'j M Y, H:i' }} {{ time_zone }}{% else %}completion not yet confirmed{% endif %}.</li>
     </ul>
     <p><strong>Credit transfer:</strong> not transferred yet. {{ proposal.learner|display_name }} pays {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }} to {{ proposal.provider|display_name }} only after both confirm completion and the learner has enough credits.</p>
-    {% if user.pk == proposal.provider_id %}
-      <p>You are the provider and will earn {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}.</p>
-    {% elif user.pk == proposal.learner_id %}
-      <p>You are the learner and will pay {{ proposal.duration_hours }} credit{{ proposal.duration_hours|pluralize }}.</p>
-    {% endif %}
     {% if proposal.ends_at > current_time %}
-      <p><strong>Next:</strong> attend the session, then return to this card after <strong>{{ proposal.ends_at|date:'j M Y, H:i' }} {{ time_zone }}</strong>. Each participant must click <strong>Confirm session completed</strong> after the scheduled end time. The button is unavailable until then.</p>
+      <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> attend the session, then return to this card after <strong>{{ proposal.ends_at|date:'j M Y, H:i' }} {{ time_zone }}</strong>. Each participant must click <strong>Confirm session completed</strong> after the scheduled end time. The button is unavailable until then.</p></div>
     {% elif user.pk == proposal.provider_id and not proposal.provider_completed_at or user.pk == proposal.learner_id and not proposal.learner_completed_at %}
-      <p><strong>Next:</strong> if the session took place, confirm your completion below. The other participant must also confirm from their own account.</p>
+      <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> if the session took place, confirm your completion below. The other participant must also confirm from their own account.</p></div>
       <form method="post" action="{% url 'credits:complete' proposal.pk %}" class="mb-3">
         {% csrf_token %}<button class="btn btn-primary" type="submit">Confirm session completed</button>
       </form>
       <p class="small text-muted">If there are insufficient credits when both confirm, no transfer is made and the last confirmation is not saved. That participant can retry here after the learner earns enough credits.</p>
     {% else %}
       <p>Your completion is recorded. Waiting for the other participant.</p>
-      <p><strong>Next:</strong> ask the other participant in <a href="{% url 'barters:chat' barter.pk %}">Chat</a> to open this session and confirm completion from their own account. You cannot confirm again on their behalf.</p>
+      <div class="ss-next-action"><p class="ss-eyebrow">Next action{% if user.pk == proposal.provider_id %} · Provider{% elif user.pk == proposal.learner_id %} · Learner{% endif %}</p><p><strong>Next:</strong> ask the other participant in <a href="{% url 'barters:chat' barter.pk %}">Chat</a> to open this session and confirm completion from their own account. You cannot confirm again on their behalf.</p></div>
     {% endif %}
   {% else %}
     <p><strong>Credit transfer:</strong> unavailable until a new session has complete terms agreed by both participants.</p>
   {% endif %}
 {% endif %}
-<a href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a>
+<a class="btn btn-outline-primary ss-wallet-action" href="{% url 'credits:wallet' %}#transaction-history">Wallet &amp; transaction history</a>
