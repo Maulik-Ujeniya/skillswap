@@ -27,8 +27,10 @@ def digest(value, purpose):
 @transaction.atomic
 def permit(action, identifier, limit):
     key = digest(identifier, action)
-    bucket, _ = EmailRateLimit.objects.get_or_create(key=key, defaults={"window_start": timezone.now()})
-    bucket = EmailRateLimit.objects.select_for_update().get(pk=bucket.pk)
+    # Lock during lookup as well as update, including when expired buckets are
+    # concurrently removed by the bounded maintenance command.
+    bucket, _ = EmailRateLimit.objects.select_for_update().get_or_create(
+        key=key, defaults={"window_start": timezone.now()})
     now = timezone.now()
     if bucket.window_start <= now - timedelta(hours=1):
         bucket.window_start, bucket.count = now, 0
@@ -42,6 +44,8 @@ def permit(action, identifier, limit):
 def request_allowed(request, action, email="", ip_limit=20, email_limit=5):
     # REMOTE_ADDR only: untrusted forwarded headers cannot evade throttling.
     ip_ok = permit(action + ".ip", request.META.get("REMOTE_ADDR", "unknown"), ip_limit)
+    if not ip_ok:
+        return False
     email_ok = permit(action + ".email", email.strip().casefold(), email_limit) if email else True
     return ip_ok and email_ok
 

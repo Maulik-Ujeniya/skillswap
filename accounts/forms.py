@@ -29,7 +29,7 @@ class LoginThrottleMixin:
     """Share database-backed attempt budgets across member and admin login."""
     def clean(self):
         from .email_services import request_allowed
-        if self.request and not request_allowed(self.request, "login", self.data.get("username", ""),
+        if self.request and not request_allowed(self.request, "login", self.cleaned_data.get("username", ""),
                                                 ip_limit=30, email_limit=10):
             raise self.get_invalid_login_error()
         return super().clean()
