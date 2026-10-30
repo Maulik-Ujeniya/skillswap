@@ -9,6 +9,7 @@ from core.admin_tools import user_related_links
 from .models import UserProfile
 from .profile_forms import ProfileForm
 from .forms import AccountChangeForm
+from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
 
 User = get_user_model()
 admin.site.unregister(User)
@@ -157,3 +158,43 @@ class PermissionGroupAdmin(GroupAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return request.user.is_superuser and super().has_delete_permission(request, obj)
+
+
+class SocialIdentityOversightAdmin(admin.ModelAdmin):
+    """Authentication identities are not editable through administrative forms."""
+
+    actions = None
+    list_display = ("user", "provider", "uid", "last_login", "date_joined")
+    list_select_related = ("user",)
+    search_fields = ("user__username", "uid")
+    list_filter = ("provider",)
+    fields = ("user", "provider", "uid", "last_login", "date_joined")
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class SocialCredentialOversightAdmin(SocialIdentityOversightAdmin):
+    """Do not expose stored credentials or alternate editable identity relations."""
+
+    list_display = ("pk",)
+    list_select_related = False
+    search_fields = ()
+    list_filter = ()
+    fields = ("pk",)
+    readonly_fields = fields
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser and super().has_view_permission(request, obj)
+
+
+admin.site.unregister((SocialAccount, SocialApp, SocialToken))
+admin.site.register(SocialAccount, SocialIdentityOversightAdmin)
+admin.site.register((SocialApp, SocialToken), SocialCredentialOversightAdmin)
