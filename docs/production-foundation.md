@@ -81,3 +81,98 @@ SMTP and production Google OAuth, and set up monitored backups, health checks,
 restoration and authorized throttle retention scheduling. Gunicorn still requires
 an actual Linux startup/signal test; Windows configuration tests do not prove it
 runs. Staging verification and owner launch approval remain mandatory.
+
+## Milestone 36D: Render-style preparation (not provisioned)
+
+`deploy.py` now supplies explicit, portable command entry points. It is inert on
+import. No manifest is provided that would accidentally provision a database or
+select a paid plan before owner approval. No settings, dependencies or business
+rules changed in this milestone.
+
+In a separately approved Linux Python 3.12 service configured with production
+environment variables, use these dashboard commands:
+
+```
+python deploy.py build
+python deploy.py start
+```
+
+Build requires an explicit production DEBUG environment setting before installing
+pinned tooling/application requirements, loads the validated production settings,
+runs deployment checks and collects static assets. It stops on subprocess failure.
+Start validates production settings and the provider's PORT, then replaces itself
+with Gunicorn using the existing configuration and an explicit provider-port bind.
+Neither command runs migrations. Neither command is run against the local working
+environment during QA; subprocess effects are mocked in unit tests. Existing
+runserver behavior and the loopback Gunicorn default remain unchanged.
+
+### TLS and proxy launch gates
+
+Render's documented internal PostgreSQL connection does not support verify-full.
+Its external endpoint uses managed TLS certificates, but documentation alone does
+not prove our hostname/CA configuration works. Keep POSTGRES_SSLMODE verification
+unchanged. Once authorized, validate the selected external hostname and trusted CA
+with a read-only connection, restrict external access to approved application and
+administration sources, and use least-privilege runtime credentials. If verification
+cannot succeed, choose a compatible database service; do not weaken SSL policy.
+See https://render.com/docs/postgresql-creating-connecting.
+
+Forwarded client-IP processing is deliberately not implemented. All existing
+throttles continue using REMOTE_ADDR; arbitrary forwarded headers remain untrusted.
+Before launch, establish the actual proxy chain, header overwrite behavior and
+backend network boundary. Verify two external clients get independent budgets and
+forged headers cannot change attribution. Review member/admin login and recovery
+paths together. Enable forwarded HTTPS trust only after verifying its separate
+boundary; enabling it does not fix client-IP attribution. No HSTS subdomain or
+preload changes are made.
+
+### Media decision and required configuration
+
+Recommended smallest integration: a Django storage backend for an approved
+S3-compatible object store, with a separate upload origin, scoped credentials,
+restricted CORS, correct image content types and independent backups. Provider,
+bucket, region, retention, access policy and endpoint are undecided; no SDK or
+integration is installed. Current profile validation re-encodes accepted images
+as PNG, limits size/dimensions and strips metadata. Local upload paths and existing
+images are untouched. Replacement/deletion storage lifecycle and orphan retention
+must be validated against the chosen backend. A Render disk alone provides neither
+separate-origin media serving nor a complete backup strategy.
+
+Existing configuration names: DJANGO_DEBUG, DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS,
+DJANGO_PUBLIC_URL, DJANGO_CSRF_TRUSTED_ORIGINS, DJANGO_TRUST_PROXY_SSL_HEADER,
+DJANGO_HSTS_SECONDS, DJANGO_HSTS_INCLUDE_SUBDOMAINS, DJANGO_HSTS_PRELOAD,
+POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_HOST, POSTGRES_PORT,
+POSTGRES_SSLMODE, POSTGRES_SSLROOTCERT, EMAIL_BACKEND, EMAIL_HOST, EMAIL_PORT,
+EMAIL_USE_TLS, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL,
+EMAIL_TIMEOUT, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GUNICORN_BIND.
+PORT is consumed by the new start command. Configure the provider Python runtime
+explicitly; no new application variables or credentials are introduced.
+
+### Controlled release, smoke tests and recovery
+
+After separate resource approval, connect only the authorized GitHub repository,
+pin Python 3.12, choose the reviewed region/plan, supply secrets through provider
+configuration and keep automatic deployment off until launch gates are resolved.
+Validate application startup, SIGTERM handling, health checks and HTTPS redirects
+in isolated Linux/staging resources. No Linux environment is created by these files.
+
+Before each release, obtain verified independent database/media backups. Review
+`python manage.py migrate --plan`, then run approved migrations exactly once with
+release credentials, outside web workers. Do not import development data or copy
+local environment files. Provision the administrator privately with createsuperuser.
+Review provider/proxy logs for URL tokens; configure error alerts without request
+secrets. Define backup retention, off-provider copies and isolated restore drills.
+
+Smoke-test static assets, restart-persistent uploads, secure cookies/CSRF, member
+and admin throttling, signup/verification/recovery, OAuth callback, two-party
+barter/chat/scheduling and exactly-once settlement using disposable staging users.
+Live email and cloud provisioning require separate approval. Verify authorization
+denials as well as successful paths. The OAuth callback must match the selected
+HTTPS origin plus /auth/google/callback/.
+
+For rollback, redeploy the last compatible application commit only after checking
+schema compatibility. For data recovery, restore into a new isolated database and
+media destination, validate integrity, then perform an approved connection switch.
+Do not assume code rollback undoes migrations or restore over live data. Media,
+TLS, proxy trust, real Linux startup, monitoring and owner launch approval remain
+unresolved deployment gates.
