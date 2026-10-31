@@ -1,0 +1,4 @@
+# Installation/build tools only; keep separate from application dependencies.
+# Update deliberately after advisory review and isolated-environment validation.
+pip==26.2.2
+setuptools==84.2.1

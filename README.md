@@ -87,13 +87,16 @@ The initial design is provisional; no UI prototype was available.
 
 ## Local setup
 
-Install Python 3.12 and PostgreSQL 16 (or another supported PostgreSQL release).
+For new environments, use maintained Python 3.12 and PostgreSQL 17 patch releases
+(CI currently pins Python 3.12.16 and PostgreSQL 17.11).
 From the repository root, on Linux/macOS:
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade -r requirements-tooling.txt
 python -m pip install -r requirements.txt
+python -m pip check
 cp .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
@@ -450,10 +453,51 @@ and concurrent responses. Image tests
 use temporary media directories. Authentication still uses Django's built-in
 User model, with profile information in the separate `UserProfile` model.
 
-`.github/workflows/django.yml` runs checks, migrations and tests on Python 3.12
-with an isolated PostgreSQL 16 service. The service uses trust authentication
+`.github/workflows/django.yml` runs checks, migration drift/pending checks and the
+complete suite on Python 3.12.16 / Ubuntu 24.04 with an isolated PostgreSQL 17.11
+service. It installs pinned tooling before the unchanged application requirements,
+checks dependency consistency, and checks packaged IANA timezone fallback data.
+Both requirement files participate in the pip cache key. The service uses trust authentication
 only on the ephemeral CI runner; generated runtime values avoid committed
 passwords. Never use trust authentication for a shared or production server.
+
+### Runtime and dependency maintenance (Milestone 35B)
+
+The supported runtime is Python 3.12. The existing Windows development environment
+still uses Python 3.11.9, pip 24.0 and setuptools 65.5.0; this milestone does not
+replace it. Earlier Linux CI passed on Python 3.12.15; the newly pinned 3.12.16
+workflow requires its own GitHub run after approval. Local Windows execution does
+not substitute for that Linux runtime verification.
+
+`requirements-tooling.txt` pins pip 26.2.2 and setuptools 84.2.1 separately so
+installation tools can be maintained without changing application dependencies.
+Their upstream releases address security issues in older installation/build paths.
+Review official release notes and advisories before every pin update:
+[pip](https://pip.pypa.io/en/stable/news/),
+[setuptools](https://setuptools.pypa.io/en/latest/history.html), and
+[Python 3.12.16](https://www.python.org/downloads/release/python-31216/).
+
+For an approved validation, create a separate disposable virtual environment using
+the exact candidate interpreter and run the installation commands above through
+that environment's Python executable. Do not run tooling upgrades through the
+current `.venv` during maintenance review. On Windows, Python 3.12.16 has no
+upstream binary installer: choose an approved maintained build or controlled build
+procedure, not the older 3.12.10 installer as a security-equivalent substitute.
+Keep private settings outside Git and point tests at their isolated PostgreSQL
+test database. Run `pip check`, Django/migration checks and the full test suite;
+use mock/locmem email. Delete only explicitly created disposable resources.
+
+These are exact direct-package, tooling and CI runtime pins, not a fully locked
+build: transitive dependencies, action tags and container/runner contents can
+still change. A future reviewed hash-locked dependency set and image/action digest
+policy can strengthen reproducibility; do not claim identical dependency trees.
+
+The local PostgreSQL 17.10 server and client tools remain unchanged. CI's disposable
+17.11 service does not patch the installed Windows database. Local patching needs
+separate owner approval, a fresh verified private backup, an isolated restore test,
+a downtime/rollback plan and post-update integrity checks. No database restart,
+role change, migration or cleanup of real records is part of this milestone.
+See the [PostgreSQL minor-upgrade policy](https://www.postgresql.org/support/versioning/).
 
 ## Production configuration (no deployment included)
 
