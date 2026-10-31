@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
+from django.http.request import split_domain_port
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -34,11 +35,36 @@ def integer(name, default, minimum, maximum):
     return value
 
 
+def origin(value, name, *, https_only=False):
+    """Validate an explicit origin without credentials, wildcards or paths."""
+    value = value.rstrip("/")
+    try:
+        parsed = urlsplit(value)
+        parsed.port  # Validate malformed and out-of-range ports too.
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be a valid origin.") from None
+    if (parsed.scheme not in ({"https"} if https_only else {"http", "https"})
+            or not parsed.hostname or not split_domain_port(parsed.netloc.lower())[0]
+            or "*" in parsed.netloc or parsed.username is not None
+            or parsed.password is not None or parsed.path or parsed.query or parsed.fragment):
+        raise ImproperlyConfigured(f"{name} must be an explicit trusted origin (HTTPS in production).")
+    return value
+
+
 SECRET_KEY = required("DJANGO_SECRET_KEY")
 DEBUG = boolean("DJANGO_DEBUG")
+if not DEBUG and (len(SECRET_KEY) < 50 or len(set(SECRET_KEY)) < 5 or SECRET_KEY.startswith("django-insecure-")):
+    raise ImproperlyConfigured("Use a long, randomly generated production DJANGO_SECRET_KEY.")
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if host.strip()]
 if not DEBUG and (not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS):
     raise ImproperlyConfigured("Set explicit DJANGO_ALLOWED_HOSTS with DEBUG=false.")
+if not DEBUG:
+    for host in ALLOWED_HOSTS:
+        domain, port = split_domain_port(host.lower())
+        if not domain or port:
+            raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must contain hostnames without schemes, paths or ports.")
+CSRF_TRUSTED_ORIGINS = [origin(value.strip(), "DJANGO_CSRF_TRUSTED_ORIGINS", https_only=not DEBUG)
+                        for value in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if value.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
@@ -64,6 +90,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+if not DEBUG:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -82,8 +110,15 @@ DATABASES = {"default": {
     "NAME": required("POSTGRES_DB"), "USER": required("POSTGRES_USER"),
     "PASSWORD": required("POSTGRES_PASSWORD"), "HOST": required("POSTGRES_HOST"),
     "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-    "OPTIONS": {"sslmode": os.environ.get("POSTGRES_SSLMODE", "prefer"), "connect_timeout": 5},
+    "OPTIONS": {"sslmode": os.environ.get("POSTGRES_SSLMODE", "prefer" if DEBUG else "verify-full"), "connect_timeout": 5},
 }}
+_sslmode = DATABASES["default"]["OPTIONS"]["sslmode"]
+if _sslmode not in {"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}:
+    raise ImproperlyConfigured("POSTGRES_SSLMODE is invalid.")
+if not DEBUG and _sslmode != "verify-full":
+    raise ImproperlyConfigured("Production PostgreSQL requires POSTGRES_SSLMODE=verify-full and trusted certificate configuration.")
+if os.environ.get("POSTGRES_SSLROOTCERT", "").strip():
+    DATABASES["default"]["OPTIONS"]["sslrootcert"] = os.environ["POSTGRES_SSLROOTCERT"].strip()
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}
     for name in ["UserAttributeSimilarityValidator", "MinimumLengthValidator",
@@ -96,6 +131,11 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+                    else "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -141,12 +181,8 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "SkillSwap <noreply@example.invalid>")
 EMAIL_TIMEOUT = integer("EMAIL_TIMEOUT", 10, 1, 120)
 PASSWORD_RESET_TIMEOUT = 3600
-PUBLIC_BASE_URL = os.environ.get("DJANGO_PUBLIC_URL", "http://127.0.0.1:8001").rstrip("/")
-_public_url = urlsplit(PUBLIC_BASE_URL)
-if (_public_url.scheme not in {"http", "https"} or not _public_url.hostname
-        or _public_url.username or _public_url.password or _public_url.query or _public_url.fragment
-        or _public_url.path or (not DEBUG and _public_url.scheme != "https")):
-    raise ImproperlyConfigured("DJANGO_PUBLIC_URL must be a trusted origin (HTTPS in production).")
+PUBLIC_BASE_URL = origin(os.environ.get("DJANGO_PUBLIC_URL", "http://127.0.0.1:8001"),
+                         "DJANGO_PUBLIC_URL", https_only=not DEBUG)
 
 # Production requires HTTPS; the development server is not a production server.
 SESSION_COOKIE_SECURE = not DEBUG
@@ -154,4 +190,9 @@ CSRF_COOKIE_SECURE = not DEBUG
 SECURE_SSL_REDIRECT = not DEBUG
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
-SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000
+SECURE_HSTS_SECONDS = integer("DJANGO_HSTS_SECONDS", 0 if DEBUG else 31536000, 0, 31536000)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = boolean("DJANGO_HSTS_INCLUDE_SUBDOMAINS")
+SECURE_HSTS_PRELOAD = boolean("DJANGO_HSTS_PRELOAD")
+# Enable only after a reviewed proxy strips forged headers and direct backend
+# access is restricted. This flag does not trust forwarded client IP addresses.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if boolean("DJANGO_TRUST_PROXY_SSL_HEADER") else None

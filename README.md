@@ -510,13 +510,16 @@ at a correctly configured server. If a trusted reverse proxy is added later,
 configure forwarded HTTPS headers only after confirming it strips client-supplied
 headers. Never blindly trust forwarded headers.
 
-Run migrations and `collectstatic`, serve `staticfiles/` via your web server,
-and use a production WSGI/ASGI server with `config.wsgi:application` or
-`config.asgi:application`. A production server dependency and deployment are
-outside this milestone. Run `python manage.py check --deploy` with production
-environment values before release. Bootstrap 5.3.3 CSS is loaded from jsDelivr
-with an integrity hash; page styling therefore requires access to that CDN.
-Navigation uses ordinary links and does not require Bootstrap JavaScript.
+Milestone 36B adds a provider-independent Linux Gunicorn configuration and
+production-only WhiteNoise static serving. Run approved production migrations and
+`collectstatic` only in the target environment, then start with
+`python -m gunicorn --config gunicorn.conf.py`. Existing WSGI/ASGI entry points and
+local `runserver` behavior remain. Bootstrap and application assets are vendored
+locally. No frontend styling changed and no deployment was performed.
+Run `python manage.py check --deploy` with production environment values before
+release. See [production foundation](docs/production-foundation.md) for strict
+PostgreSQL certificate verification, explicit proxy trust, HSTS rollout controls,
+new environment variables and remaining staging/hosting requirements.
 The local development URL configuration serves uploaded media only when
 `DJANGO_DEBUG=true`. Production hosting must serve media as untrusted uploads
 from a separate origin and back up `MEDIA_ROOT`; production hosting is outside
