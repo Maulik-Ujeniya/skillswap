@@ -207,3 +207,12 @@ SECURE_HSTS_PRELOAD = boolean("DJANGO_HSTS_PRELOAD")
 # Enable only after a reviewed proxy strips forged headers and direct backend
 # access is restricted. This flag does not trust forwarded client IP addresses.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if boolean("DJANGO_TRUST_PROXY_SSL_HEADER") else None
+
+# Independent of HTTPS scheme trust; enable only after verifying the proxy chain.
+from accounts.client_ip import proxy_networks
+TRUST_PROXY_CLIENT_IP = boolean("DJANGO_TRUST_PROXY_CLIENT_IP")
+_proxy_cidrs = os.environ.get("DJANGO_TRUSTED_PROXY_CIDRS", "")
+TRUSTED_PROXY_CIDRS = tuple(value.strip() for value in _proxy_cidrs.split(",")) if _proxy_cidrs.strip() else ()
+proxy_networks(TRUSTED_PROXY_CIDRS)
+if TRUST_PROXY_CLIENT_IP and not TRUSTED_PROXY_CIDRS:
+    raise ImproperlyConfigured("Client-IP forwarding requires explicit trusted proxy CIDRs.")

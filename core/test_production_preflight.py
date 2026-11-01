@@ -86,6 +86,14 @@ class ProductionPreflightTests(SimpleTestCase):
         with self.production(SECURE_PROXY_SSL_HEADER=("HTTP_USER_HEADER", "yes")):
             self.assertIn("ERROR [proxy]", self.run_scan(blocked=True))
 
+    def test_client_ip_trust_requires_ranges_and_external_evidence(self):
+        with self.production(TRUST_PROXY_CLIENT_IP=True, TRUSTED_PROXY_CIDRS=("10.0.0.0/8",)):
+            self.assertIn("WARNING [client-ip]", self.run_scan())
+        with self.production(TRUST_PROXY_CLIENT_IP=True, TRUSTED_PROXY_CIDRS=()):
+            self.assertIn("ERROR [client-ip]", self.run_scan(blocked=True))
+        with self.production(TRUST_PROXY_CLIENT_IP=True, TRUSTED_PROXY_CIDRS=("0.0.0.0/0",)):
+            self.assertIn("ERROR [client-ip]", self.run_scan(blocked=True))
+
     def test_local_media_and_absent_static_files_block_readiness(self):
         with self.production(STORAGES={"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}},
                 MEDIA_URL="/media/", STATIC_ROOT=""):
