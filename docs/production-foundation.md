@@ -305,3 +305,55 @@ No existing bucket rows are migrated. On rollout, previously noncanonical IPv6
 strings can start a new canonical IP bucket until old buckets expire under the
 existing hourly policy; account budgets remain unchanged. Review this transition
 when scheduling rollout, without rewriting real throttle data automatically.
+
+## Milestone 36H: media storage readiness
+
+Actual inventory: UserProfile.profile_picture is the only application upload field.
+SkillListing has no image field, upload form or image route. Skill-image upload
+tests are therefore not applicable; adding that feature would need a new approved
+milestone and schema review. No such feature or migration is introduced here.
+
+Optional configuration names: DJANGO_MEDIA_STORAGE_BACKEND, DJANGO_MEDIA_ROOT,
+DJANGO_MEDIA_URL. When unset, the existing FileSystemStorage, MEDIA_ROOT and
+relative MEDIA_URL defaults remain. The backend is a dotted Django storage class
+path, configured through STORAGES; no cloud SDK or backend-specific credentials/
+OPTIONS integration is installed. Production overrides require an absolute root,
+nonoverlapping static/upload roots and a separate HTTPS media hostname without
+embedded credentials or URL query/fragment. A configured backend or mount path
+does not establish durability. Existing preflight media blockers and EXTERNAL
+checks still apply; default filesystem storage is not declared production-ready.
+
+Profile forms retain actual Pillow image verification, JPEG/PNG/WebP support,
+2 MB input/output limits, dimension limits, metadata removal and PNG re-encoding.
+UUID storage names prevent uploaded filenames from selecting paths. Ownership
+comes from the authenticated session, with existing CSRF protections. Model/admin
+or out-of-band writes do not automatically apply the member form's re-encoding;
+review those operational upload paths separately before launch.
+
+Profile avatar rendering now uses Storage.exists/url rather than assuming a stored
+reference means a file exists. Missing files and expected filesystem access errors
+use the existing avatar placeholder, without changing database references. No UI
+design changes are made. Storage save OSErrors now produce a sanitized field error;
+the atomic profile/name update rolls back and the previous reference is retained.
+Other backend-specific exception types require review with the chosen adapter.
+
+Replacement stores a new UUID file. Clearing or replacing a reference does not
+automatically delete old/shared files. Failed database commits or partially failed
+storage writes can leave orphan files because database and object storage are not
+one transaction. Define retention and an explicitly approved reconciliation process
+later; no cleanup or automatic deletion is introduced. A pathless, in-memory test
+adapter exercises Django storage APIs without claiming persistent cloud behavior.
+
+Privacy decision required: profile pages are authenticated, but development media
+URLs are directly served when DEBUG is enabled. UUID names are not authorization.
+Before production, decide whether photos require private objects and signed URLs
+or explicitly approved public delivery. Test access control, URL expiration and
+content types on the selected separate media origin. Do not publish current uploads
+or copy development references without separate owner authorization.
+
+Acceptance before launch: approve storage/region/privacy and scoped credentials;
+configure its reviewed adapter; test upload/read/replace/clear without local path
+support, denied access, quota/outage handling and restart/redeploy persistence;
+verify image URLs and missing-file fallback; back up both metadata and media with
+retention and off-provider copies; restore into isolated destinations and compare
+file/reference integrity. Existing backups, files and permissions are untouched.
