@@ -176,3 +176,51 @@ media destination, validate integrity, then perform an approved connection switc
 Do not assume code rollback undoes migrations or restore over live data. Media,
 TLS, proxy trust, real Linux startup, monitoring and owner launch approval remain
 unresolved deployment gates.
+
+## Milestone 36E: provider-independent security checks
+
+Production now rejects Unix/abstract socket database hosts, including socket entries
+in failover host lists. libpq ignores sslmode for sockets, so accepting them would
+not enforce the intended TLS policy. Production also sets gssencmode to disable:
+libpq can otherwise prefer GSS encryption over TLS. Certificate/hostname verification
+remains verify-full. Development connection options are unchanged.
+
+When POSTGRES_SSLROOTCERT is supplied in production, use an absolute mounted CA
+bundle path or libpq's system trust option. Relative paths and placeholders are
+rejected. Certificate files are not read during settings import: secret mounts may
+be available only at runtime. An unset option retains libpq's default CA lookup;
+it does not disable verification. Missing, unreadable, invalid or untrusted roots
+must fail at connection time, without retrying a weaker SSL mode. The selected
+runtime's libpq/system trust support and the real server certificate remain untested.
+Obtain CA material from the approved provider through a trusted channel; never
+commit it or private credentials. Do not connect to a speculative endpoint.
+References: https://www.postgresql.org/docs/current/libpq-connect.html and
+https://www.postgresql.org/docs/current/libpq-ssl.html.
+
+No new proxy-trust setting or forwarded-IP parser is introduced. Default HTTPS
+scheme detection ignores forged forwarding headers, and HTTP regressions cover
+both member and admin login using the existing shared IP budget. A configured
+HTTPS-trust flag is an operator choice, not evidence that a provider strips
+spoofed headers. Client-IP attribution remains BLOCKED pending documented proxy
+chains, overwrite behavior and backend access restrictions.
+
+### Provider-neutral media acceptance checklist (pending)
+
+- Approve a persistent storage provider; establish read/write permissions scoped
+  to the required objects and operations. Keep credentials outside Git.
+- Preserve existing database file references and development upload paths. Plan
+  any later migration separately; do not assume local filesystem durability.
+- Verify upload, retrieval and replacement with disposable images across restart,
+  redeployment and storage failure. Define deletion/orphan retention explicitly.
+- Serve images over HTTPS from the reviewed media origin with safe content types,
+  CORS/cache policies and no application secrets or script execution exposure.
+- Verify database and media backups together, restore into isolated destinations,
+  check reference integrity and record retention, recovery time and data-loss limits.
+
+Predeployment sequence: approve providers/domain and budget; validate real TLS/CA;
+verify proxy scheme and client-IP boundaries with two external clients plus forged
+headers; complete this media checklist; validate Linux startup/shutdown, release
+migrations, monitoring and restore procedures; rerun deployment/security tests;
+obtain explicit launch approval. Production routing still does not serve local
+media, and WhiteNoise remains limited to static files. None of these pending
+provider checks is proven by local unit tests.
