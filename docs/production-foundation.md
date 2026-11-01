@@ -224,3 +224,35 @@ migrations, monitoring and restore procedures; rerun deployment/security tests;
 obtain explicit launch approval. Production routing still does not serve local
 media, and WhiteNoise remains limited to static files. None of these pending
 provider checks is proven by local unit tests.
+
+## Milestone 36F: offline readiness preflight
+
+Run `python manage.py production_preflight` in the intended environment. It reads
+effective Django settings and checks representative collected static-file paths;
+it never opens a database connection, sends mail, instantiates remote storage,
+uploads files, applies migrations or probes a provider. It changes no settings.
+Existing settings-import validation still runs first: missing required environment
+configuration can prevent Django startup before the command can produce a report.
+Supply actual approved configuration privately; do not weaken startup guards.
+
+Diagnostics contain fixed descriptions and identifiers, not configuration values:
+ERROR means a blocking local configuration gap and exits with status 1; WARNING
+requires review (including the deliberate HSTS rollout choices); EXTERNAL records
+mandatory provider verification that cannot be performed offline. Exit 0 only
+means local configuration checks passed. It never grants deployment approval.
+
+The current development environment is expected to report blockers. Local upload
+storage is flagged because persistence is unestablished; an approved persistent
+filesystem implementation would need a reviewed storage/check integration rather
+than an unchecked readiness flag. Selecting a different backend alone is not
+proof of durability, permissions, backup or HTTPS behavior. Static checks confirm
+representative files exist, not completeness or real HTTP serving. SMTP is the
+currently supported production transport; other transports need explicit review.
+OAuth registration is external: the command derives the callback route but does
+not inspect Google Cloud or reveal the configured public origin.
+
+Before deployment: resolve all ERROR findings; investigate WARNING findings;
+record evidence for every EXTERNAL item (TLS/CA, proxy/client IP, media durability,
+SMTP delivery, OAuth registration and Linux/operational recovery); rerun checks
+and staging smoke tests; obtain owner approval. No online verification mode or
+provider resources are introduced by this command.
