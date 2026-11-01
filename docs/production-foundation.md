@@ -256,3 +256,52 @@ record evidence for every EXTERNAL item (TLS/CA, proxy/client IP, media durabili
 SMTP delivery, OAuth registration and Linux/operational recovery); rerun checks
 and staging smoke tests; obtain owner approval. No online verification mode or
 provider resources are introduced by this command.
+
+## Milestone 36G: optional authentication client-IP policy
+
+`accounts.client_ip` centralizes attribution for the shared request_allowed service
+(member/admin login and existing account rate-limited operations). It does not
+rewrite REMOTE_ADDR, alter HTTPS detection, change limits or introduce middleware.
+By default it ignores forwarding headers and canonicalizes the socket peer IP;
+equivalent IPv6 spellings and IPv4-mapped IPv6 share a budget. Missing/invalid peer
+addresses are denied rather than allocating attacker-controlled fallback buckets.
+
+New configuration names: DJANGO_TRUST_PROXY_CLIENT_IP and
+DJANGO_TRUSTED_PROXY_CIDRS. Client-IP trust defaults disabled and is separate from
+DJANGO_TRUST_PROXY_SSL_HEADER. Only after owner/provider verification may an
+operator enable it with explicit canonical IP/CIDR ranges. Invalid ranges, empty
+failover entries, universal ranges and IPv4-mapped IPv6 ranges fail configuration.
+Use ordinary IPv4 CIDRs for mapped peers; do not trust ranges containing end users
+or unrelated tenants. Configuring a range is not evidence that it is trustworthy.
+
+When enabled, only a trusted immediate socket peer can supply X-Forwarded-For.
+The resolver validates the entire bounded chain (maximum 20 addresses/2048
+characters), then walks right-to-left through trusted proxies and chooses the
+nearest untrusted address. Spoofed prefixes to its left do not affect attribution.
+An untrusted immediate peer's forwarding headers are ignored. Trusted peers with
+missing/malformed/all-trusted chains are denied, without creating rate-limit rows.
+Only bare IPv4/IPv6 addresses are supported: ports, bracketed addresses, scoped
+IPv6, unknown tokens and empty chain elements are rejected. X-Real-IP, Forwarded
+and alternate headers never act as fallback authorities.
+
+Before activation, verify the exact proxy hops, exclusive source ranges, direct
+backend access restrictions and the proxy's append/overwrite behavior. Each
+trusted hop must append its observed peer or overwrite the chain using independently
+verified attribution; preserving arbitrary client headers without recording the
+real peer is unsafe. Test forged prefixes/headers from outside, two distinct clients,
+member/admin login, recovery flows and provider range changes in staging. Missing
+forwarding data must fail closed. All-trusted paths may deny legitimate clients
+if ranges are too broad; fix the verified boundary rather than bypassing checks.
+Upstream duplicate-header combining must also be verified. A provider using a
+different authoritative header needs a separately reviewed integration.
+
+Preflight now warns when client-IP trust is enabled and validates its CIDRs, but
+continues to require external evidence. Earlier milestones' REMOTE_ADDR-only
+descriptions reflect their implementation at the time; this opt-in policy supersedes
+them. No ranges were enabled in the private environment, no real proxy was contacted
+and no production network boundary has been verified.
+
+No existing bucket rows are migrated. On rollout, previously noncanonical IPv6
+strings can start a new canonical IP bucket until old buckets expire under the
+existing hourly policy; account budgets remain unchanged. Review this transition
+when scheduling rollout, without rewriting real throttle data automatically.

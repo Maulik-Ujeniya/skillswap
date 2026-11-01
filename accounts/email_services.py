@@ -42,8 +42,11 @@ def permit(action, identifier, limit):
 
 
 def request_allowed(request, action, email="", ip_limit=20, email_limit=5):
-    # REMOTE_ADDR only: untrusted forwarded headers cannot evade throttling.
-    ip_ok = permit(action + ".ip", request.META.get("REMOTE_ADDR", "unknown"), ip_limit)
+    from .client_ip import client_ip
+    ip = client_ip(request)
+    if ip is None:
+        return False
+    ip_ok = permit(action + ".ip", ip, ip_limit)
     if not ip_ok:
         return False
     email_ok = permit(action + ".email", email.strip().casefold(), email_limit) if email else True

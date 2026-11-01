@@ -71,6 +71,14 @@ class Command(BaseCommand):
         require(proxy in (None, ("HTTP_X_FORWARDED_PROTO", "https")), "proxy", "Use only the reviewed forwarded-HTTPS configuration.")
         if proxy:
             report("WARNING", "proxy", "Forwarded HTTPS trust is enabled; configuration alone does not prove a safe proxy boundary.")
+        from accounts.client_ip import proxy_networks
+        try:
+            networks = proxy_networks(settings.TRUSTED_PROXY_CIDRS)
+            require(not settings.TRUST_PROXY_CLIENT_IP or bool(networks), "client-ip", "Client-IP trust requires explicit proxy CIDRs.")
+        except ImproperlyConfigured:
+            report("ERROR", "client-ip", "Trusted proxy CIDRs are invalid.")
+        if settings.TRUST_PROXY_CLIENT_IP:
+            report("WARNING", "client-ip", "Forwarded client-IP trust is enabled; verify exclusive proxy ranges and append/overwrite behavior externally.")
         report("EXTERNAL", "proxy", "Verify header stripping, backend restrictions and client-IP attribution for shared login throttles.")
         if not settings.SECURE_HSTS_SECONDS or not settings.SECURE_HSTS_INCLUDE_SUBDOMAINS or not settings.SECURE_HSTS_PRELOAD:
             report("WARNING", "hsts", "Review HSTS rollout and domain coverage; do not enable subdomains/preload automatically.")
