@@ -147,8 +147,28 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
                     else "whitenoise.storage.CompressedStaticFilesStorage"},
 }
-MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_URL = os.environ.get("DJANGO_MEDIA_URL", "/media/")
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
+_media_backend = os.environ.get("DJANGO_MEDIA_STORAGE_BACKEND", "").strip()
+if _media_backend:
+    if not all(part.isidentifier() for part in _media_backend.split(".")) or "." not in _media_backend:
+        raise ImproperlyConfigured("DJANGO_MEDIA_STORAGE_BACKEND must be a dotted storage class path.")
+    STORAGES["default"]["BACKEND"] = _media_backend
+if not DEBUG:
+    if "DJANGO_MEDIA_URL" in os.environ:
+        try:
+            _media_url = urlsplit(MEDIA_URL)
+            _media_url.port
+            origin(f"{_media_url.scheme}://{_media_url.netloc}", "DJANGO_MEDIA_URL", https_only=True)
+        except ValueError:
+            raise ImproperlyConfigured("DJANGO_MEDIA_URL must be a separate HTTPS media location.") from None
+        if (_media_url.scheme != "https" or not _media_url.hostname or _media_url.username
+                or _media_url.password or _media_url.query or _media_url.fragment):
+            raise ImproperlyConfigured("DJANGO_MEDIA_URL must be a separate HTTPS media location.")
+    if "DJANGO_MEDIA_ROOT" in os.environ and not MEDIA_ROOT.is_absolute():
+        raise ImproperlyConfigured("Production DJANGO_MEDIA_ROOT must be an absolute mount path.")
+    if MEDIA_ROOT.resolve() == STATIC_ROOT.resolve() or STATIC_ROOT.resolve() in MEDIA_ROOT.resolve().parents or MEDIA_ROOT.resolve() in STATIC_ROOT.resolve().parents:
+        raise ImproperlyConfigured("Static and media roots must not overlap.")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "accounts:login"
 AUTHENTICATION_BACKENDS = [
@@ -194,6 +214,8 @@ EMAIL_TIMEOUT = integer("EMAIL_TIMEOUT", 10, 1, 120)
 PASSWORD_RESET_TIMEOUT = 3600
 PUBLIC_BASE_URL = origin(os.environ.get("DJANGO_PUBLIC_URL", "http://127.0.0.1:8001"),
                          "DJANGO_PUBLIC_URL", https_only=not DEBUG)
+if not DEBUG and "DJANGO_MEDIA_URL" in os.environ and urlsplit(MEDIA_URL).hostname == urlsplit(PUBLIC_BASE_URL).hostname:
+    raise ImproperlyConfigured("Production media delivery must use a separate hostname.")
 
 # Production requires HTTPS; the development server is not a production server.
 SESSION_COOKIE_SECURE = not DEBUG
