@@ -357,3 +357,35 @@ support, denied access, quota/outage handling and restart/redeploy persistence;
 verify image URLs and missing-file fallback; back up both metadata and media with
 retention and off-provider copies; restore into isolated destinations and compare
 file/reference integrity. Existing backups, files and permissions are untouched.
+
+## Milestone 36I: privacy and non-destructive file lifecycle
+
+Confirmed visibility: profile view/edit pages require authentication and edits use
+the session owner. The public reviews page shows initials, not the stored photo.
+Development media URLs are still directly retrievable if known; this milestone
+preserves that behavior. There is no approved production public-photo policy.
+Authenticated pages and UUID names do not make file URLs private. Private/signed
+delivery or explicit public-image consent remains an owner/provider launch decision.
+
+The standard edit-form file widget could propagate a storage URL exception despite
+the 36H avatar fallback. The profile-specific clearable widget now uses the same
+safe storage helper, avoids broken initial links and labels valid links neutrally
+instead of displaying internal storage keys. Valid links and clear controls remain.
+Each widget render resolves storage once, keeping the URL and initial-state decision
+consistent if storage availability changes between calls.
+The helper also treats Django's unsafe-path rejection as an unavailable image,
+without accessing unrelated files or rewriting existing references. Supported
+filesystem errors are sanitized; selected adapters' other exceptions still need review.
+
+Upload naming/validation, session ownership, CSRF and atomic save-failure handling
+remain unchanged. Replacement writes only the new UUID image; clearing removes
+only the reference. Existing, historical and unrelated files are never automatically
+deleted or copied. Database/storage transactions are not atomic together, so partial
+failures can leave orphan files. Retention, reconciliation, deletion schedules and
+backup/restore policy require separate approval; no cleanup command is introduced.
+
+Before production, approve visibility/access rules, choose a durable backend,
+verify scoped read/write permissions, URL authorization/expiration, content types,
+restart persistence and private error handling. Test isolated recovery of both
+files and database references. No SDK, cloud account, signing service, database
+migration or production-media integration is added or claimed by this milestone.
