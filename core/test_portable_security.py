@@ -20,7 +20,9 @@ class PortableConfigurationTests(SimpleTestCase):
                      "db.example.invalid,/tmp", "db.example.invalid,@socket"):
             with self.subTest(host=host), self.assertRaises(ImproperlyConfigured):
                 self.load(POSTGRES_HOST=host)
-        for host in ("db.example.invalid", "192.0.2.1", "2001:db8::1", "one.example.invalid,two.example.invalid"):
+        # Public literals are syntax fixtures only; no connection is attempted.
+        # Reserved documentation ranges are now deliberately rejected in production.
+        for host in ("db.example.invalid", "8.8.8.8", "2606:4700:4700::1111", "one.example.invalid,two.example.invalid"):
             with self.subTest(host=host):
                 self.assertEqual(self.load(POSTGRES_HOST=host)["DATABASES"]["default"]["HOST"], host)
 
