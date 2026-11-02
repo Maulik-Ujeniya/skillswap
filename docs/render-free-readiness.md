@@ -493,3 +493,99 @@ remain. All 26 development-table and protected-file fingerprints were unchanged.
 No provider request or live delivery occurred. Local QA used a disposable Windows/
 Python 3.11.9 environment; Linux/Python 3.12 and actual sender/API acceptance, rate
 limits, Inbox/Spam delivery and provider retention remain externally unverified.
+
+## Milestone 37E: combined free-tier staging contract
+
+Reviewed against main `24d6fa2`. This is preparation, not deployment approval.
+No runtime correction was necessary: existing component-based PostgreSQL settings,
+Render startup guards, Django storage abstraction and optional Brevo backend already
+compose without another framework or dependency. New tests use synthetic settings
+and forbid provider I/O; a placeholder storage class is not an installed backend.
+
+| Candidate | Existing support | Still unverified |
+| --- | --- | --- |
+| Render Free | Free web service only; Python 3.12.16, Gunicorn on PORT, WhiteNoise build, DEBUG disabled, startup preflight, no automatic migrations | Actual Linux startup, memory/cold starts, HTTPS and proxy boundary |
+| Neon Free | Explicit external PostgreSQL components and verify-full TLS; direct and pooler-shaped DNS names pass offline validation | Selected endpoint, certificate chain, role privileges, connection limits and pooling semantics |
+| Cloudinary Free | Existing ImageField uses Django Storage without requiring .path; validation, UUID keys, fallback and non-destructive replacement remain | No SDK/backend installed; account capabilities, private delivery, durable retention and recovery are not implemented |
+| Brevo HTTPS | Explicit opt-in, bounded HTTPS requests, no redirects or SMTP fallback | Sender/domain approval, quotas, provider acceptance and actual delivery |
+
+### Database decision
+
+Use the existing POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_HOST,
+POSTGRES_PORT, POSTGRES_SSLMODE and POSTGRES_SSLROOTCERT inputs. DATABASE_URL remains
+rejected; do not paste a provider URL into these fields. Keep `sslmode=verify-full`;
+choose the system trust store or an approved CA file and verify it from the eventual
+Linux runtime. Neon documents support for certificate-verified connections in
+[Connect securely](https://neon.com/docs/connect/connect-securely). This is compatible
+configuration, not evidence of a successful handshake. Never substitute `require`
+or disable verification to resolve an error.
+
+Choose direct versus pooled application access explicitly. Review transaction,
+session and connection behavior before enabling pooling; plan a separately controlled
+direct connection for migrations and backup/restore verification. Do not copy local
+development data. Confirm current Free quotas, suspension/retention rules, region,
+recovery limits and independent backup policy before approving provisioning.
+
+### Media decision and adapter requirements
+
+Cloudinary remains a candidate, not a configured persistent store. First approve who
+may view profile photos, including original and derived images, and whether access
+must expire. Owner-only profile editing and unguessable filenames do not make image
+URLs private. Cloudinary distinguishes public, private and authenticated delivery;
+review the selected account's support and pricing for the exact policy before choosing
+Free. See [media access control](https://cloudinary.com/documentation/control_access_to_media)
+and the [upload API](https://cloudinary.com/documentation/image_upload_api_reference).
+Do not rely on default public upload delivery or treat a signed URL alone as proof
+of viewer authorization or expiration.
+
+A separately approved adapter must implement Django Storage save/open/exists/url,
+without local .path assumptions. Keep the existing ImageField and validated form;
+do not adopt CloudinaryField or bypass validation with unsigned browser uploads.
+Review mapping of relative UUID image keys to provider public IDs, versions, formats
+and delivery types. Preserve existing image references and legitimate links; never
+rewrite old names, overwrite assets, migrate uploads or delete replaced/cleared files
+automatically. Normalize expected provider errors to the existing MediaStorageError
+boundary and retain safe fallback without leaking SDK responses or credentials.
+
+DJANGO_MEDIA_STORAGE_BACKEND and DJANGO_MEDIA_URL already select the storage class
+and separate HTTPS media origin. Provider credentials need a future reviewed adapter:
+proposed names CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET
+are **not currently consumed**. No credential URL, SDK or adapter is added here.
+Approve URL expiry, transformations, cache/revocation behavior, retention, deletion,
+data region and independent media backup/restore requirements before implementation.
+Do not claim database backups also recover hosted image bytes.
+
+### Release gates and verification
+
+Render documents an ephemeral filesystem, idle spin-down and blocked standard SMTP
+ports in [Free service limitations](https://render.com/docs/free). Use external
+persistent media and Brevo HTTPS, not local upload storage or Gmail SMTP. Free is a
+staging/demo candidate rather than a production availability guarantee. Existing
+build/start commands remain unchanged and do not run migrations. An approved release
+executor for migrations and bounded throttle cleanup remains required separately.
+
+Owner decisions still required: provider accounts/plans and regions; domain and OAuth
+redirect; private credentials; verified database TLS and backup recovery; reviewed
+media adapter/privacy policy; Brevo sender and controlled delivery test; actual proxy
+header sanitization/trusted ranges; resource limits, monitoring and migration execution.
+Run offline preflight before release, then verify each EXTERNAL finding against the
+selected providers with separately authorized disposable staging data. Preflight
+success never approves deployment or proves privacy, persistence or provider access.
+
+The combined regression tests cover direct/pooler-shaped external settings, preserved
+TLS and HTTPS email selection, explicit EXTERNAL findings for an uninstalled candidate
+adapter, and rejection of ephemeral FileSystemStorage before worker execution.
+Existing media tests cover the actual storage interface and failure behavior using
+isolated fixtures. The three new combined checks make no database or provider
+connection; no test contacts a cloud API or sends a live message.
+
+37E verification: 3 new combined checks and 103 existing deployment/media/email tests
+passed. The complete isolated PostgreSQL suite passed 846 tests, zero failures/skips.
+Django system, migration drift/pending, dependency and whitespace checks passed.
+Representative deployment checks retain only the existing HSTS subdomain/preload
+warnings. All 26 development-table fingerprints and protected .env, .venv, media,
+staticfiles and backup fingerprints matched before/after QA; the uniquely named
+test database was removed by the runner. Local QA used the existing Windows/Python
+3.11.9 environment, not Linux/Python 3.12. No dependency or runtime settings changed.
+Actual Linux startup, external TLS, storage privacy/persistence, mail delivery and
+provider-specific proxy behavior remain unverified.
