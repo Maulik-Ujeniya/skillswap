@@ -7,6 +7,24 @@ from PIL import Image, ImageOps
 from .forms import BootstrapFormMixin
 from .models import UserProfile
 from .validators import validate_picture_size
+from .media import stored_picture_url
+
+
+class PictureLink:
+    """Presentation-only reference: do not display internal storage keys."""
+    def __init__(self, url):
+        self.url = url
+
+    def __str__(self):
+        return "Current profile image"
+
+
+class ProfilePictureInput(forms.ClearableFileInput):
+    def get_context(self, name, value, attrs):
+        # Resolve once: intermittent storage failures must not produce a link
+        # whose initial-state check disagrees with its displayed URL.
+        url = stored_picture_url(value)
+        return super().get_context(name, PictureLink(url) if url else None, attrs)
 
 
 class ProfileForm(BootstrapFormMixin, forms.ModelForm):
@@ -39,7 +57,7 @@ class ProfileForm(BootstrapFormMixin, forms.ModelForm):
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 4}),
             "location": forms.TextInput(attrs={"autocomplete": "address-level2"}),
-            "profile_picture": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+            "profile_picture": ProfilePictureInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
             "skills": forms.Textarea(attrs={"rows": 3}),
             "interests": forms.Textarea(attrs={"rows": 3}),
         }
