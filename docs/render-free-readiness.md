@@ -294,3 +294,82 @@ resources provisioned. No database/media restoration was attempted in this audit
 release execution, approved independent database/TLS, persistent media/privacy/recovery,
 verified proxy attribution and actual Linux/provider smoke tests. Free hosting can be
 a conditional demonstration option; it is not currently an approved production setup.
+
+## Milestone 37B: prepared configuration (not deployed)
+
+`render.yaml` is a JSON-syntax YAML Blueprint, deliberately parseable with Python's
+standard library for dependency-free structural regression tests. It describes only
+one Free Python web service, disables automatic deploys, and defines no database,
+disk, worker, cron, release hook or paid resource. This file is inert locally;
+**importing/applying a Blueprint would create a service and is NOT authorized**.
+Auto-deploy off does not prevent the initial deployment when a Blueprint is applied.
+Review the region before any later provisioning: no region is selected here, and
+Render would otherwise choose its default. No official Render API/CLI validation
+or provisioning was performed. Reference: [Blueprint specification](https://render.com/docs/blueprint-spec).
+
+Prepared dashboard/Blueprint settings:
+
+- Service type: Python web service; Free plan; Python 3.12.16; repository root.
+- Build: `python deploy.py build` (existing pinned tooling/application installation,
+  production checks and compressed static collection; no migrations).
+- Start: `python deploy.py render-start` (new offline Render guard, existing offline
+  production preflight, then existing Gunicorn binding on provider-assigned PORT).
+- Auto deploys disabled; no health path invented (TCP remains the provider default).
+- Secret/origin/database/media/mail/OAuth inputs are `sync: false`, without values.
+  Explicit production DEBUG and certificate verification are fixed safe defaults;
+  both proxy-trust switches stay disabled pending a verified boundary.
+
+The Render startup path requires explicit environment inputs before loading settings,
+so a copied development .env cannot satisfy missing Render configuration. It rejects
+literal non-global IPs, localhost/local-domain names and numeric shorthand database
+hosts, and requires verify-full. It cannot prove a DNS name resolves to an approved
+independent database; inspect the actual endpoint/certificate/role before deployment.
+No connection, role creation or fallback database is attempted. All existing local
+development and standalone build/start behavior is unchanged.
+
+The guard refuses Free-blocked SMTP ports. Existing preflight errors prevent startup
+for local media storage, missing HTTPS media origin, uncollected assets, locmem mail
+and insecure security settings. It is not a cloud-provider integration: an HTTPS-mail
+backend and corresponding preflight update remain a separately approved task. An
+alternative encrypted SMTP transport on a permitted port also requires approval and
+real provider verification; no endpoint is proposed or contacted here.
+An HTTPS-mail integration must also review the Render guard's currently SMTP-oriented
+required inputs and Blueprint environment inventory; do not supply dummy SMTP credentials.
+
+Offline preflight success still prints EXTERNAL requirements. It cannot certify
+storage durability/privacy, DNS/TLS, mail delivery or proxy trust. **Do not launch
+publicly until every external requirement has evidence and owner approval**; no
+unchecked "provider verified" environment flag is introduced. Two-worker capacity,
+Gunicorn Linux lifecycle and actual Render header handling remain untested locally.
+
+Environment variable names are inventoried in section 7. Blueprint fields with
+`sync: false` prompt only on initial creation; later secrets must be configured
+privately through the service environment settings. Backend-specific inputs and
+trusted proxy ranges remain undecided. Never copy local .env, production DATABASE_URL,
+existing users or uploads into the service. No schema/model changes or dependencies
+were introduced.
+
+For a future separately approved release: obtain verified independent database and
+media backups, inspect migrate --plan using controlled release credentials, authorize
+and execute migrations exactly once outside build/start, confirm migration state,
+then activate the compatible code. Free shell/one-off/pre-deploy limitations still
+require an approved external executor; none is created by this milestone. Monitor
+Render database expiry (30 days), external quotas and independently retained exports.
+No development migration or copy is authorized.
+
+After approval, execute the section 9 smoke tests for static assets, HTTPS/CSRF,
+two-client/forged-header throttles, mail and OAuth, profile lifecycle, barter/sessions
+and exactly-once ledger settlement. Test media persistence after restart/redeploy.
+For rollback, check schema compatibility before choosing the previous code; restore
+data/media into new isolated targets and validate before any approved switch. Code
+rollback does not reverse data or recover lost ephemeral uploads.
+
+Local 37B verification: 10 new Render regressions, 126 existing focused tests and
+817 complete PostgreSQL tests passed, with zero failures/skips. Django, migration
+drift/pending, dependency and whitespace checks passed. Production deployment checks
+retained the existing HSTS subdomain/preload warnings. All 26 development-table and
+protected-file fingerprints matched before/after verification. QA used disposable
+storage, a uniquely named test database and a separate virtual environment; active
+Windows Python 3.11.9 was preserved. Python 3.12/Linux Gunicorn startup and official
+Render schema/API validation were not exercised locally. The specification's JSON
+structure and safety constraints were tested offline; no deployment occurred.
