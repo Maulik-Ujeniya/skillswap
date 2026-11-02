@@ -28,11 +28,7 @@
         {"key": "DJANGO_MEDIA_STORAGE_BACKEND", "sync": false},
         {"key": "DJANGO_MEDIA_URL", "sync": false},
         {"key": "EMAIL_BACKEND", "sync": false},
-        {"key": "EMAIL_HOST", "sync": false},
-        {"key": "EMAIL_PORT", "sync": false},
-        {"key": "EMAIL_USE_TLS", "sync": false},
-        {"key": "EMAIL_HOST_USER", "sync": false},
-        {"key": "EMAIL_HOST_PASSWORD", "sync": false},
+        {"key": "BREVO_API_KEY", "sync": false},
         {"key": "DEFAULT_FROM_EMAIL", "sync": false},
         {"key": "GOOGLE_OAUTH_CLIENT_ID", "sync": false},
         {"key": "GOOGLE_OAUTH_CLIENT_SECRET", "sync": false}

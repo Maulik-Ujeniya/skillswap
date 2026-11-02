@@ -14,7 +14,7 @@ RENDER_REQUIRED_ENV = (
     "DJANGO_SECRET_KEY", "DJANGO_ALLOWED_HOSTS", "DJANGO_CSRF_TRUSTED_ORIGINS",
     "DJANGO_PUBLIC_URL", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD",
     "POSTGRES_HOST", "DJANGO_MEDIA_STORAGE_BACKEND", "DJANGO_MEDIA_URL",
-    "EMAIL_BACKEND", "EMAIL_HOST", "EMAIL_HOST_USER", "EMAIL_HOST_PASSWORD",
+    "EMAIL_BACKEND",
     "DEFAULT_FROM_EMAIL", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
 )
 
@@ -27,6 +27,11 @@ def render_environment_check():
         value = os.environ.get(name, "").strip()
         if not value or value.startswith("<"):
             raise RuntimeError(f"Render requires explicit {name} configuration.")
+    mail_inputs = ("BREVO_API_KEY",) if os.environ["EMAIL_BACKEND"] == "core.brevo.EmailBackend" else (
+        "EMAIL_HOST", "EMAIL_HOST_USER", "EMAIL_HOST_PASSWORD")
+    for name in mail_inputs:
+        if not os.environ.get(name, "").strip() or os.environ[name].strip().startswith("<"):
+            raise RuntimeError(f"Render requires explicit {name} configuration for the selected mail backend.")
     if os.environ.get("POSTGRES_SSLMODE") != "verify-full":
         raise RuntimeError("Render requires certificate-verified PostgreSQL TLS.")
     try:

@@ -434,3 +434,62 @@ protected-file fingerprints matched before/after tests. No external provider was
 contacted, no migration was applied to development, and no dependency changed.
 Local tests used the preserved Windows/Python 3.11.9 installation via a disposable
 environment; Python 3.12/Linux and live certificate/endpoint behavior remain unverified.
+
+## Milestone 37D: optional Brevo HTTPS transactional delivery
+
+The existing Django email interface now has an optional `core.brevo.EmailBackend`.
+Explicitly select it through EMAIL_BACKEND and supply BREVO_API_KEY privately,
+an authorized DEFAULT_FROM_EMAIL and bounded EMAIL_TIMEOUT. These are configuration
+names, not credentials. `.env.example` contains commented placeholders; the default
+remains non-network locmem. Existing explicit SMTP support is preserved. No account,
+verification/reset/OTP, recipient, subject, notification trigger or HTML template was
+changed. All existing call sites continue using Django EmailMultiAlternatives.
+
+The backend submits to Brevo's fixed HTTPS transactional endpoint with certificate
+and hostname verification; redirects are rejected so credentials cannot follow a
+redirect. Plain text, HTML alternatives/HTML-only bodies, display names, To/CC/BCC
+and one Reply-To are supported. No primary recipient means failure (unless there
+are no recipients at all, matching Django's zero-send behavior). Attachments, custom
+headers, multiple Reply-To addresses and non-HTML alternatives are explicitly rejected
+rather than silently discarded; no current SkillSwap workflow uses them.
+Reference: [Brevo transactional email API](https://developers.brevo.com/reference/send-transac-email).
+
+Only a successful acceptance response is counted as submission; it is not proof of
+inbox delivery. Auth/rate-limit/server/network/timeout errors produce fixed sanitized
+errors or zero counts according to Django fail_silently. Provider bodies, payloads,
+recipients, codes, reset links and keys are never logged. Requests have bounded
+per-operation timeouts and bounded response reads. There is no automatic retry,
+SMTP fallback or queue: timeout can mean the provider accepted a message but the
+acknowledgement was lost. Blind retry could duplicate delivery; existing workflow
+failure/rollback behavior is preserved and needs an approved operational policy.
+
+Production settings and offline preflight validate the selected HTTPS backend,
+key format, sender and timeout without network calls. Render requires an explicit
+Brevo key for that selection, not dummy SMTP credentials. render.yaml declares the
+key as a private input and keeps backend selection explicit; it still creates no
+database and is not applied. Alternative SMTP deployment needs its own permitted
+port and private SMTP inputs configured manually; Free blocks standard SMTP ports.
+
+Before any owner-approved live test, create/authorize the Brevo account separately,
+verify the sender and authenticate its domain following current provider guidance,
+review SPF/DKIM/DMARC, API-key permissions, quotas, account restrictions and privacy/
+provider retention of message content. Configure secrets privately, run offline
+checks, then approve one synthetic message to an owner-controlled address. Confirm
+submission, provider status and actual Inbox/Spam receipt separately; never publish
+provider event data containing OTP/reset content. Test registration, verification,
+password recovery and committed notification delivery with disposable accounts only
+after explicit permission. No live send, account/key creation or Brevo API call was
+performed for this milestone; automated transport tests mock every HTTP request.
+
+External TLS/database verification, media persistence/privacy, proxy boundaries,
+controlled migrations, worker capacity, monitoring and recovery remain launch gates.
+The HTTPS adapter resolves a transport implementation gap, not deployment approval.
+
+37D local verification: 14 new mocked backend/workflow tests and 220 existing
+focused email/authentication/deployment tests passed. The full isolated PostgreSQL
+suite passed 841 tests, zero failures/skips. Django, migration drift/pending,
+dependency and whitespace checks passed; existing HSTS subdomain/preload warnings
+remain. All 26 development-table and protected-file fingerprints were unchanged.
+No provider request or live delivery occurred. Local QA used a disposable Windows/
+Python 3.11.9 environment; Linux/Python 3.12 and actual sender/API acceptance, rate
+limits, Inbox/Spam delivery and provider retention remain externally unverified.

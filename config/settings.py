@@ -218,6 +218,13 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "SkillSwap <noreply@example.invalid>")
 EMAIL_TIMEOUT = integer("EMAIL_TIMEOUT", 10, 1, 120)
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
+if EMAIL_BACKEND == "core.brevo.EmailBackend":
+    from core.brevo import validate_configuration
+    try:
+        validate_configuration(BREVO_API_KEY, EMAIL_TIMEOUT, DEFAULT_FROM_EMAIL)
+    except ValueError as error:
+        raise ImproperlyConfigured(str(error)) from None
 PASSWORD_RESET_TIMEOUT = 3600
 PUBLIC_BASE_URL = origin(os.environ.get("DJANGO_PUBLIC_URL", "http://127.0.0.1:8001"),
                          "DJANGO_PUBLIC_URL", https_only=not DEBUG)

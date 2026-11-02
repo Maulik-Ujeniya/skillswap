@@ -13,7 +13,8 @@ from . import test_deployment, test_production_preflight
 class RenderConfigurationTests(SimpleTestCase):
     def environment(self):
         values = {name: "synthetic-only" for name in deploy.RENDER_REQUIRED_ENV}
-        return {**values, "DJANGO_DEBUG": "false", "POSTGRES_SSLMODE": "verify-full",
+        return {**values, "EMAIL_HOST": "smtp.example.invalid", "EMAIL_HOST_USER": "synthetic",
+                "EMAIL_HOST_PASSWORD": "synthetic-only", "DJANGO_DEBUG": "false", "POSTGRES_SSLMODE": "verify-full",
                 "POSTGRES_HOST": "db.example.invalid"}
 
     def test_spec_is_free_web_only_with_explicit_runtime_and_no_release_hooks(self):
