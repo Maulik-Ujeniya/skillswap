@@ -121,10 +121,18 @@ class Command(BaseCommand):
             sender_ok = not sender.rsplit("@", 1)[-1].endswith(".invalid")
         except (ValidationError, ValueError, TypeError):
             sender_ok = False
-        require(settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend" and
+        smtp_ok = (settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend" and
                 bool(settings.EMAIL_HOST and settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD) and
-                (settings.EMAIL_USE_TLS or settings.EMAIL_USE_SSL) and sender_ok,
-                "email", "Configure an encrypted production SMTP transport and valid sender.")
+                (settings.EMAIL_USE_TLS or settings.EMAIL_USE_SSL) and sender_ok)
+        brevo_ok = False
+        if settings.EMAIL_BACKEND == "core.brevo.EmailBackend":
+            from core.brevo import validate_configuration
+            try:
+                validate_configuration(getattr(settings, "BREVO_API_KEY", ""), settings.EMAIL_TIMEOUT, settings.DEFAULT_FROM_EMAIL)
+                brevo_ok = sender_ok
+            except ValueError:
+                pass
+        require(smtp_ok or brevo_ok, "email", "Configure an encrypted supported email transport and authorized sender.")
         report("EXTERNAL", "email", "Verify sender authorization, quotas and delivery; no email sent.")
         report("EXTERNAL", "operations", "Verify Linux startup, health checks, protected logs, backup recovery and owner launch approval.")
         for level, code, message in findings:

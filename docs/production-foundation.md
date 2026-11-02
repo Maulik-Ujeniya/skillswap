@@ -246,14 +246,19 @@ storage is flagged because persistence is unestablished; an approved persistent
 filesystem implementation would need a reviewed storage/check integration rather
 than an unchecked readiness flag. Selecting a different backend alone is not
 proof of durability, permissions, backup or HTTPS behavior. Static checks confirm
-representative files exist, not completeness or real HTTP serving. SMTP is the
-currently supported production transport; other transports need explicit review.
+representative files exist, not completeness or real HTTP serving. Supported
+production transports are explicit encrypted SMTP and the optional Brevo HTTPS
+backend added in Milestone 37D; other transports need explicit review. Brevo uses
+EMAIL_BACKEND selection, private BREVO_API_KEY, authorized DEFAULT_FROM_EMAIL and
+bounded EMAIL_TIMEOUT. Default development/test delivery remains non-network locmem.
+No sender/domain authorization or live API delivery is proven by offline preflight.
+See docs/render-free-readiness.md for configuration, limitations and approved-test gates.
 OAuth registration is external: the command derives the callback route but does
 not inspect Google Cloud or reveal the configured public origin.
 
 Before deployment: resolve all ERROR findings; investigate WARNING findings;
 record evidence for every EXTERNAL item (TLS/CA, proxy/client IP, media durability,
-SMTP delivery, OAuth registration and Linux/operational recovery); rerun checks
+email delivery, OAuth registration and Linux/operational recovery); rerun checks
 and staging smoke tests; obtain owner approval. No online verification mode or
 provider resources are introduced by this command.
 
