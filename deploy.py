@@ -1,11 +1,54 @@
 """Explicit build/start commands for a separately approved Linux deployment."""
 import argparse
+from ipaddress import ip_address
 import os
 from pathlib import Path
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
+
+# Explicit provider configuration: never inherit a copied development .env.
+RENDER_REQUIRED_ENV = (
+    "DJANGO_SECRET_KEY", "DJANGO_ALLOWED_HOSTS", "DJANGO_CSRF_TRUSTED_ORIGINS",
+    "DJANGO_PUBLIC_URL", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD",
+    "POSTGRES_HOST", "DJANGO_MEDIA_STORAGE_BACKEND", "DJANGO_MEDIA_URL",
+    "EMAIL_BACKEND", "EMAIL_HOST", "EMAIL_HOST_USER", "EMAIL_HOST_PASSWORD",
+    "DEFAULT_FROM_EMAIL", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
+)
+
+
+def render_environment_check():
+    """Offline boundaries only; no credentials or host values in diagnostics."""
+    if os.environ.get("DJANGO_DEBUG", "").strip().lower() != "false":
+        raise RuntimeError("Render requires explicit production DEBUG configuration.")
+    for name in RENDER_REQUIRED_ENV:
+        value = os.environ.get(name, "").strip()
+        if not value or value.startswith("<"):
+            raise RuntimeError(f"Render requires explicit {name} configuration.")
+    if os.environ.get("POSTGRES_SSLMODE") != "verify-full":
+        raise RuntimeError("Render requires certificate-verified PostgreSQL TLS.")
+    for host in os.environ["POSTGRES_HOST"].split(","):
+        host = host.strip().lower().rstrip(".")
+        try:
+            local = not ip_address(host).is_global
+        except ValueError:
+            local = (not host or host == "localhost" or host.endswith((".localhost", ".local", ".localdomain"))
+                     or host.replace(".", "").isdecimal())
+        if local:
+            raise RuntimeError("Render cannot use local/private development database addresses.")
+
+
+def render_start():
+    render_environment_check()
+    production_check()
+    from django.conf import settings
+    if settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend" and settings.EMAIL_PORT in {25, 465, 587}:
+        raise RuntimeError("Render Free blocks the configured SMTP port; approve a compatible mail transport first.")
+    # Existing offline checks block unconfigured media/mail/security/static settings.
+    # EXTERNAL findings still require operator evidence and owner launch approval.
+    subprocess.run([sys.executable, "manage.py", "production_preflight"], cwd=ROOT, check=True)
+    start()
 
 
 def production_check():
@@ -41,9 +84,9 @@ def start():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", "start"))
+    parser.add_argument("command", choices=("build", "start", "render-start"))
     args = parser.parse_args()
     try:
-        {"build": build, "start": start}[args.command]()
+        {"build": build, "start": start, "render-start": render_start}[args.command]()
     except (RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")

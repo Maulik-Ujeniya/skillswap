@@ -1,0 +1,42 @@
+{
+  "services": [
+    {
+      "type": "web",
+      "name": "skillswap-demo",
+      "runtime": "python",
+      "plan": "free",
+      "branch": "main",
+      "autoDeployTrigger": "off",
+      "buildCommand": "python deploy.py build",
+      "startCommand": "python deploy.py render-start",
+      "envVars": [
+        {"key": "PYTHON_VERSION", "value": "3.12.16"},
+        {"key": "DJANGO_DEBUG", "value": "false"},
+        {"key": "POSTGRES_SSLMODE", "value": "verify-full"},
+        {"key": "DJANGO_TRUST_PROXY_SSL_HEADER", "value": "false"},
+        {"key": "DJANGO_TRUST_PROXY_CLIENT_IP", "value": "false"},
+        {"key": "DJANGO_SECRET_KEY", "sync": false},
+        {"key": "DJANGO_ALLOWED_HOSTS", "sync": false},
+        {"key": "DJANGO_CSRF_TRUSTED_ORIGINS", "sync": false},
+        {"key": "DJANGO_PUBLIC_URL", "sync": false},
+        {"key": "POSTGRES_DB", "sync": false},
+        {"key": "POSTGRES_USER", "sync": false},
+        {"key": "POSTGRES_PASSWORD", "sync": false},
+        {"key": "POSTGRES_HOST", "sync": false},
+        {"key": "POSTGRES_PORT", "sync": false},
+        {"key": "POSTGRES_SSLROOTCERT", "sync": false},
+        {"key": "DJANGO_MEDIA_STORAGE_BACKEND", "sync": false},
+        {"key": "DJANGO_MEDIA_URL", "sync": false},
+        {"key": "EMAIL_BACKEND", "sync": false},
+        {"key": "EMAIL_HOST", "sync": false},
+        {"key": "EMAIL_PORT", "sync": false},
+        {"key": "EMAIL_USE_TLS", "sync": false},
+        {"key": "EMAIL_HOST_USER", "sync": false},
+        {"key": "EMAIL_HOST_PASSWORD", "sync": false},
+        {"key": "DEFAULT_FROM_EMAIL", "sync": false},
+        {"key": "GOOGLE_OAUTH_CLIENT_ID", "sync": false},
+        {"key": "GOOGLE_OAUTH_CLIENT_SECRET", "sync": false}
+      ]
+    }
+  ]
+}
