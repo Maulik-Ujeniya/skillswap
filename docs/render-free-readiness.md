@@ -373,3 +373,64 @@ storage, a uniquely named test database and a separate virtual environment; acti
 Windows Python 3.11.9 was preserved. Python 3.12/Linux Gunicorn startup and official
 Render schema/API validation were not exercised locally. The specification's JSON
 structure and safety constraints were tested offline; no deployment occurred.
+
+## Milestone 37C: external PostgreSQL configuration contract
+
+Production settings, Render startup and offline preflight now share external-host
+validation. Production settings also validate a single numeric port, mandatory
+components, PostgreSQL backend, verified TLS and CA location. No new provider,
+URL parser, dependency or migration is introduced. render.yaml already supplies
+the necessary variable names and verified-TLS default; it needs no resource change.
+
+Production requires explicit process-environment POSTGRES_DB, POSTGRES_USER,
+POSTGRES_PASSWORD and POSTGRES_HOST before dotenv loading. This prevents missing
+production inputs from inheriting the private development .env. Local DEBUG=true
+behavior, dotenv support, local hosts/ports and existing SSL options remain unchanged.
+Production rejects DATABASE_URL rather than silently ignoring it or mixing it with
+component inputs. Supply a plain database name, not a URL or libpq connection string.
+Never print inputs, assembled URLs, password hashes or credentials during diagnosis.
+
+POSTGRES_HOST accepts a fully qualified ASCII DNS name, global IPv4/IPv6 literal,
+or a comma-separated failover list with no empty entries. Localhost aliases,
+single-label/local/internal names, sockets, URLs, host:port syntax, scoped/mapped
+IPv6, legacy hexadecimal/octal IPv4 spellings and multicast/non-global/reserved IP
+literals are rejected. Enter a bare IPv6 literal
+without brackets and use POSTGRES_PORT separately. One port applies to the entire
+host list. An internationalized provider hostname must use its reviewed ASCII/IDNA
+form. DNS is not resolved by configuration checks; an apparently valid name could
+still resolve incorrectly. Actual routing and certificate identity require verification.
+
+POSTGRES_PORT defaults to the standard PostgreSQL port only when absent; an explicit
+empty, malformed or out-of-range value fails in production. POSTGRES_SSLMODE must
+remain verify-full; production also sets gssencmode to disable so GSS cannot replace
+TLS. POSTGRES_SSLROOTCERT can name an absolute trusted bundle or system trust when
+the deployed libpq supports it. If omitted, libpq's normal CA lookup applies;
+missing/untrusted roots must fail connection, never trigger a weaker retry.
+
+After separately approving a provider and independent database, obtain its exact
+hostname, database/role, port and trusted CA instructions through a trusted channel.
+Use least-privilege runtime credentials and separate migration/backup credentials.
+From the intended Linux runtime, first run offline deployment checks/preflight,
+then separately approve a read-only connection to validate certificate/hostname,
+encrypted transport, selected database/role and schema version without logging
+values. Test incorrect hostname/CA rejection, connection timeout and no fallback.
+Verify pooler versus direct endpoint semantics, failover consistency, connection
+limits, backup retention/expiry and an isolated restore. No external connection,
+certificate download, role/schema creation or migration was performed here.
+
+Existing Render internal PostgreSQL endpoints remain incompatible with verify-full;
+choose a compatible verified endpoint rather than lowering TLS policy. Independent
+database ownership and DNS identity cannot be proven offline. Mail, media and proxy
+requirements from prior sections remain unresolved and unchanged.
+
+References: [PostgreSQL certificate validation](https://www.postgresql.org/docs/current/libpq-ssl.html)
+and [libpq connection parameters](https://www.postgresql.org/docs/current/libpq-connect.html).
+
+Final local verification: 10 new configuration regressions, 96 existing focused
+deployment/security tests and 827 full PostgreSQL tests passed, with zero failures
+or skips. Django, migration drift/pending, dependency and whitespace checks passed;
+the existing HSTS subdomain/preload warnings remain. All 26 development-table and
+protected-file fingerprints matched before/after tests. No external provider was
+contacted, no migration was applied to development, and no dependency changed.
+Local tests used the preserved Windows/Python 3.11.9 installation via a disposable
+environment; Python 3.12/Linux and live certificate/endpoint behavior remain unverified.

@@ -12,6 +12,7 @@ from django.http.request import split_domain_port, validate_host
 from django.urls import reverse
 
 from config.settings import origin
+from config.database import validate_production_database
 
 
 class Command(BaseCommand):
@@ -53,6 +54,10 @@ class Command(BaseCommand):
         if public:
             require(validate_host(urlsplit(public).hostname, hosts), "public-host", "Public origin must be covered by ALLOWED_HOSTS.")
         db = settings.DATABASES.get("default", {})
+        try:
+            validate_production_database(db)
+        except ValueError:
+            report("ERROR", "database-config", "Production PostgreSQL configuration is missing, local or invalid; inspect component inputs without logging values.")
         require(db.get("ENGINE") == "django.db.backends.postgresql" and
                 all(db.get(key) for key in ("NAME", "USER", "PASSWORD", "HOST")),
                 "database", "Configure explicit PostgreSQL connection settings.")

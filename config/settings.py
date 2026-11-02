@@ -8,6 +8,8 @@ from django.http.request import split_domain_port
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+_explicit_database_env = all(os.environ.get(name, "").strip() and not os.environ[name].strip().startswith("<")
+    for name in ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_HOST"))
 load_dotenv(BASE_DIR / ".env", override=False)
 
 
@@ -105,6 +107,11 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
+if not DEBUG:
+    if not _explicit_database_env:
+        raise ImproperlyConfigured("Supply production POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_HOST explicitly outside .env.")
+    if os.environ.get("DATABASE_URL", "").strip():
+        raise ImproperlyConfigured("DATABASE_URL is unsupported; use explicit POSTGRES component variables.")
 DATABASES = {"default": {
     "ENGINE": "django.db.backends.postgresql",
     "NAME": required("POSTGRES_DB"), "USER": required("POSTGRES_USER"),
@@ -115,13 +122,7 @@ DATABASES = {"default": {
 _sslmode = DATABASES["default"]["OPTIONS"]["sslmode"]
 if _sslmode not in {"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}:
     raise ImproperlyConfigured("POSTGRES_SSLMODE is invalid.")
-if not DEBUG and _sslmode != "verify-full":
-    raise ImproperlyConfigured("Production PostgreSQL requires POSTGRES_SSLMODE=verify-full and trusted certificate configuration.")
 if not DEBUG:
-    for _host in DATABASES["default"]["HOST"].split(","):
-        _host = _host.strip()
-        if not _host or _host.startswith(("/", "\\", "@")) or PureWindowsPath(_host).drive:
-            raise ImproperlyConfigured("Production PostgreSQL requires explicit TCP hosts; socket endpoints bypass TLS.")
     # libpq otherwise prefers GSS encryption over SSL, even with verify-full.
     DATABASES["default"]["OPTIONS"]["gssencmode"] = "disable"
 if os.environ.get("POSTGRES_SSLROOTCERT", "").strip():
@@ -130,6 +131,12 @@ if os.environ.get("POSTGRES_SSLROOTCERT", "").strip():
             PurePosixPath(_rootcert).is_absolute() or PureWindowsPath(_rootcert).is_absolute()):
         raise ImproperlyConfigured("Production POSTGRES_SSLROOTCERT must be an absolute CA bundle path or system.")
     DATABASES["default"]["OPTIONS"]["sslrootcert"] = _rootcert
+if not DEBUG:
+    from config.database import validate_production_database
+    try:
+        validate_production_database(DATABASES["default"])
+    except ValueError as error:
+        raise ImproperlyConfigured(str(error)) from None
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}
     for name in ["UserAttributeSimilarityValidator", "MinimumLengthValidator",

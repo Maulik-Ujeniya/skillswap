@@ -1,10 +1,11 @@
 """Explicit build/start commands for a separately approved Linux deployment."""
 import argparse
-from ipaddress import ip_address
 import os
 from pathlib import Path
 import subprocess
 import sys
+
+from config.database import validate_external_hosts
 
 ROOT = Path(__file__).resolve().parent
 
@@ -28,15 +29,10 @@ def render_environment_check():
             raise RuntimeError(f"Render requires explicit {name} configuration.")
     if os.environ.get("POSTGRES_SSLMODE") != "verify-full":
         raise RuntimeError("Render requires certificate-verified PostgreSQL TLS.")
-    for host in os.environ["POSTGRES_HOST"].split(","):
-        host = host.strip().lower().rstrip(".")
-        try:
-            local = not ip_address(host).is_global
-        except ValueError:
-            local = (not host or host == "localhost" or host.endswith((".localhost", ".local", ".localdomain"))
-                     or host.replace(".", "").isdecimal())
-        if local:
-            raise RuntimeError("Render cannot use local/private development database addresses.")
+    try:
+        validate_external_hosts(os.environ["POSTGRES_HOST"])
+    except ValueError as error:
+        raise RuntimeError(str(error)) from None
 
 
 def render_start():
