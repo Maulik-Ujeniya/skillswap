@@ -1,0 +1,296 @@
+# Milestone 37A: Render Free readiness audit
+
+Audit date: 2026-11-02. Documentation only; no hosting, database, media or mail
+service was created or contacted with application credentials.
+
+## 1. Verified repository findings
+
+Clean `main` at `98f2e4151aff9e8590268159dc628d8a73e94062` matched both
+`origin/main` and a live read-only remote lookup. PR #45 is included.
+The preceding post-merge run passed 807 isolated PostgreSQL tests; that suite
+was not rerun for this documentation-only audit. Current Django system check
+passed. The active Windows Python remains 3.11.9; the supported deployment
+runtime is Python 3.12 and existing CI pins 3.12.16 on Ubuntu with PostgreSQL 17.11.
+
+Inspected AGENTS.md, settings, requirements, CI, deploy.py, gunicorn.conf.py,
+production preflight, routes, client-IP resolver, media helpers/forms/views/tests,
+email services and existing production-foundation documentation. No new deployment
+framework, Docker, Redis or Celery is needed for the current synchronous WSGI app.
+
+| Area | Existing implementation | Remaining verification or change |
+| --- | --- | --- |
+| Runtime/dependencies | Django 5.2.18, psycopg 3.3.6, Pillow 13.0.0, allauth 65.20.1, tzdata 2026.5, WhiteNoise 6.12.0; Linux-only Gunicorn 26.2.0; separate pinned tooling requirements | Explicit Python 3.12.16 selection; real Linux build, startup, shutdown and resource measurement |
+| Build/start | deploy.py installs existing requirement files, checks production settings, runs deployment checks and collectstatic; start validates PORT and execs Gunicorn | Actual provider integration; neither entry point migrates |
+| Serving | config.wsgi application, two sync workers, 60-second timeout; start binds 0.0.0.0 on provider PORT | Measure memory, latency and worker suitability; no untested worker-count override exists |
+| Static | WhiteNoise after SecurityMiddleware; compressed static storage in production | Fetch actual CSS/JS/fonts after build; no manifest-hashed immutable caching claim |
+| Security | Explicit strong secret/hosts, production HTTPS public origin, secure cookies, HTTPS redirects, CSRF validation, configurable HSTS | Verify actual HTTPS proxy boundary; existing W005/W021 HSTS choices need review |
+| PostgreSQL | Explicit component settings; verify-full required, GSS disabled in production; CA path/system trust supported | Actual certificate/hostname, least-privilege role, limits and backup recovery |
+| Client IP | Shared member/admin/account throttles; forwarding disabled by default; bounded trusted-chain parser | Verify exclusive proxy CIDRs and header overwrite/append behavior before opt-in |
+| Media | Storage abstraction and UUID keys; owner/CSRF validation, PNG re-encoding, size/dimension limits, unsafe-key rejection and sanitized expected failures | Approved durable backend/adapter and photo visibility policy, scoped access, outage and recovery tests |
+| Mail/OAuth | Safe locmem default; explicit SMTP; server-side Google code/state/nonce/PKCE flow, no automatic email-based identity linking | Free-host mail transport gap; production sender and exact callback registration |
+
+## 2. Render Free suitability
+
+Suitable conditionally for an MCA demonstration, not an availability or durable
+production promise. Render documents idle sleep after 15 minutes and roughly
+one-minute wake-up, ephemeral local files, no persistent disk, 750 shared free
+instance hours/month, usage-related suspension, possible restarts and limits on
+service-initiated external traffic. Free PostgreSQL has 1 GB storage, expires
+after 30 days, has a 14-day upgrade grace period, then is deleted, and has no
+managed backups. Free web services lack shell/SSH and one-off jobs, and block
+outbound SMTP ports 25, 465 and 587. These are operational launch constraints,
+not application defects. [Render Free](https://render.com/docs/free)
+
+The Free compute plan lists 512 MB RAM and 0.1 CPU. Two existing synchronous
+workers must be measured under realistic login, Pillow upload, database and mail
+load; do not infer capacity from test counts. Sleeping web and database services
+can compound latency. Do not defeat sleep with artificial keep-alive traffic.
+[Compute plans](https://render.com/docs/compute-plans)
+
+Current member authentication, marketplace, barter/chat, timezone scheduling,
+completion and exactly-once credits can be demonstrated after all launch gates
+are met. They still depend on a healthy independent database. Static assets can
+use the existing build output/WhiteNoise. Uploads require separate storage.
+No SLA or uninterrupted multi-user operation is claimed.
+
+## 3. PostgreSQL options and recovery
+
+| Candidate | Suitability and caveats |
+| --- | --- |
+| Render Free PostgreSQL | Temporary demo only; expiration/backups limitations above require a dated export and exit plan. Internal endpoints do not support verify-full and are incompatible with current policy. External TLS is documented, but hostname/CA verification with the actual psycopg/libpq runtime remains unproven. Do not substitute require or bypass verification. Restrict external access to approved sources. |
+| Neon Free | Preferred candidate to evaluate, not a selected provider. Official documentation supports verify-full. The current plan table lists 100 CU-hours/project, 1 GB/project storage, 5 GB public transfer/project and scale-to-zero after five minutes; limited history is not an independent backup. Confirm available region, PostgreSQL version, quotas, current terms and direct/pooled endpoint behavior before approval. |
+| Supabase Free | Alternative if combined database/storage is attractive: current pricing lists 500 MB database, 1 GB file storage and inactivity pause after a week. Verify IPv4/IPv6 reachability, endpoint/pooler compatibility, CA verification and backup/export availability before choosing; do not adopt its Auth service or replace Django accounts. |
+
+Sources: [Render connection/TLS policy](https://render.com/docs/postgresql-creating-connecting),
+[Neon plans](https://neon.com/docs/introduction/plans),
+[Neon secure connections](https://neon.com/docs/connect/connect-securely),
+[Supabase pricing](https://supabase.com/pricing). Terms may change; recheck before provisioning.
+
+Use a new, independent production/demo PostgreSQL database, preferably PostgreSQL
+17 initially to match CI. Do not expose/tunnel the shared Windows PostgreSQL service,
+use development credentials, or copy real users/business records into a demo.
+Settings do not parse DATABASE_URL; configure their existing component variables.
+Choose a full DNS hostname and trusted CA source; test verify-full from the exact
+Linux runtime. A provider's example using require is not approval to weaken TLS.
+For a pooler, separately verify transaction/locking behavior, session assumptions
+and migration compatibility; prefer a direct endpoint for controlled migrations
+and dumps. Bound connections to actual provider limits, including workers,
+administration, migrations and backup clients; no new pooling layer is needed yet.
+
+Before launch/release, and well before any expiration/quota deadline, take encrypted
+off-provider PostgreSQL custom-format dumps using compatible pg_dump/pg_restore.
+Record checksum, archive listing, migration state and source counts/fingerprints.
+Restore-test into a NEW isolated database and validate schema, constraints, users,
+wallet/ledger integrity and relationships. Define backup frequency, retention,
+RPO/RTO, owner and expiry alerts. Capture media objects plus reference/checksum
+manifest consistently; a database dump cannot recover missing files. Restore into
+new destinations, validate first, then approve a connection switch. Never restore
+over development/live data or assume a code rollback reverses migrations.
+
+## 4. Persistent media choices
+
+Only UserProfile.profile_picture is implemented; skill images, chat attachments
+and voice recordings are not. Render local uploads cannot satisfy persistence.
+WhiteNoise serves static assets only; DEBUG=false does not expose local MEDIA_ROOT.
+
+| Candidate | Fit and work still required |
+| --- | --- |
+| Cloudflare R2 | S3-compatible object-storage candidate aligned with Django Storage. Standard free allowance currently includes 10 GB-month, 1 million Class A and 10 million Class B operations; usage beyond allowances can cost money. No egress charge does not mean unlimited free operations. Verify billing/payment prerequisites, region/privacy, private/signed delivery versus approved public hostname, supported S3 operations and scoped credentials. |
+| Supabase Storage | Free file-storage allowance noted above; may consolidate providers. Requires a reviewed Django storage adapter, bucket/object policy and signed/public URL behavior; the service alone does not implement SkillSwap ownership. Database backups do not replace object backups. |
+
+Sources: [R2 pricing](https://developers.cloudflare.com/r2/pricing/),
+[R2 S3 compatibility](https://developers.cloudflare.com/r2/api/s3/api/),
+[Supabase pricing](https://supabase.com/pricing).
+
+Recommendation: evaluate an S3-compatible backend first for portability, subject
+to owner privacy/billing approval; do not install or select one in this milestone.
+Existing STORAGES configuration selects a backend class but has no provider-specific
+OPTIONS integration or SDK. An approved next patch must map expected SDK errors to
+the existing MediaStorageError/OSError boundary and preserve save/open/exists/url,
+no-path operation, returned names and safe legacy references. Test signed URL
+expiry, missing/denied objects and sanitized failures. Keep Pillow validation and
+PNG metadata stripping. Model/admin writes need separate operational review because
+they do not automatically apply the member form's re-encoding.
+
+Authentication on profile pages and UUID object keys do not make images private.
+Approve visibility first. Use a separate HTTPS media hostname, least privilege,
+safe content types, appropriate cache/CORS and independently protected backups.
+Replacement/clear must not delete historical or shared objects. Partial storage
+writes/database failures may retain orphan files; no automatic deletion, migration
+of existing uploads or reconciliation is authorized. Prove persistence after restart
+and redeploy, object/reference integrity and isolated recovery before claiming readiness.
+
+## 5. Exact proposed build, start and controlled release
+
+After separate provider/resource/secret approval, use native Python from repository
+root. Explicitly select Python 3.12.16 through the provider runtime setting rather
+than relying on its changing default. [Render Python versions](https://render.com/docs/python-version)
+
+Build command:
+
+```sh
+python deploy.py build
+```
+
+Start command:
+
+```sh
+python deploy.py start
+```
+
+Render requires binding to 0.0.0.0 on PORT; deploy.py already does so. Its explicit
+bind supersedes GUNICORN_BIND. Build has no database migration; start has none.
+Do not append migrate to either command. Build checks require complete production
+configuration but are not proof that remote services work.
+[Web-service port binding](https://render.com/docs/web-services)
+
+Free services also lack the paid pre-deploy command. Consequently a separate,
+owner-approved release executor (for example, a manually dispatched, tightly scoped
+GitHub Actions workflow against ONLY the approved demo database) is needed. It does
+not exist today. Keep auto-deploy off initially; serialize release operations, verify
+backups, review the plan, authorize a single migration, then activate the compatible
+application. Never expose a migration HTTP endpoint or run tests against that database.
+[Deploy lifecycle and pre-deploy restrictions](https://render.com/docs/deploys)
+
+Commands for that FUTURE approved release executor, not run by this audit:
+
+```sh
+python manage.py migrate --plan
+# After separate plan and backup approval:
+python manage.py migrate --noinput
+python manage.py migrate --check
+python manage.py check --deploy
+python manage.py production_preflight
+```
+
+Preflight is offline, redacts values and distinguishes ERROR/WARNING/EXTERNAL;
+exit zero does not establish TLS, persistent media, SMTP or proxy safety. Its current
+email gate requires SMTP, so an approved HTTPS-mail transport needs corresponding
+tests and preflight validation rather than a bypass flag.
+
+## 6. Mail, proxy, health and operations blockers
+
+- **Mail:** current Gmail STARTTLS transport cannot work on Free's blocked port.
+  Locmem prevents delivery and cannot support usable OTP/signup/recovery. Evaluate
+  an approved transactional HTTPS email backend on port 443, preserving recipients,
+  subjects, tokens and triggers, or obtain approval for a hosting plan supporting the
+  current SMTP transport. No email provider/price is selected here. Verify sender,
+  quotas, SPF/DKIM/DMARC where applicable, delivery and outage behavior. Sending
+  remains synchronous: slow external calls occupy workers; no durable retry queue
+  exists. Automated success is not confirmed delivery.
+- **HTTPS/client IP:** verify Render's scheme-header stripping and backend boundary
+  before enabling HTTPS proxy trust; otherwise HTTPS redirects may loop. Independently
+  establish actual socket peer, exclusive proxy ranges and complete X-Forwarded-For
+  semantics for the existing right-to-left parser. Never trust all networks or
+  treat Render outbound IP ranges as inbound proxy identity. If safe ranges/header
+  semantics cannot be evidenced, client-IP attribution is a blocker, not a reason
+  to bypass fail-closed controls. Test two clients and spoofed headers on member/admin
+  login and account recovery.
+- **OAuth:** register the final HTTPS public origin and its exact
+  `/auth/google/callback/` URI in the approved Google Web client. Review consent-screen
+  publication/test-user restrictions. Test new-account and repeat login, verified
+  email checks, collisions, state/nonce/PKCE and secure cookies; do not auto-link
+  existing password users. Never reuse localhost callbacks as production callbacks.
+- **Health:** no dedicated health route exists. Render defaults to TCP checks;
+  those prove a listening socket, not database/media/mail readiness. `/` is an
+  existing public route, but is not a dedicated dependency probe and redirects can
+  appear healthy. A narrowly scoped future readiness endpoint may be warranted;
+  it must not expose configuration or send mail/write data.
+- **Logging:** existing Gunicorn access format omits paths, queries and client IDs.
+  Review Render/proxy logs and exception reporting separately for OAuth codes,
+  reset paths, cookies and PII; test failure redaction without publishing real tokens.
+- **Maintenance:** cleanup_throttle_buckets is explicitly invoked, bounded and
+  lock-aware; no scheduler runs it. Agree an external authorized schedule, separate
+  credentials and monitoring. Do not run it during this audit or rely on a sleeping
+  web process for scheduled work. No reminder/background subsystem is required now.
+
+Sources: [Render health checks](https://render.com/docs/health-checks) and the
+Free/deploy references above. Actual header, TLS, mail and Linux behavior was not
+tested against provisioned resources.
+
+## 7. Configuration inventory: environment variable names only
+
+No values, secrets, assembled connection strings or provider credentials are recorded.
+
+- Runtime/provider: `PYTHON_VERSION`, `PORT`.
+- Application: `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`,
+  `DJANGO_PUBLIC_URL`, `DJANGO_CSRF_TRUSTED_ORIGINS`.
+- TLS/proxy/HSTS: `DJANGO_TRUST_PROXY_SSL_HEADER`, `DJANGO_TRUST_PROXY_CLIENT_IP`,
+  `DJANGO_TRUSTED_PROXY_CIDRS`, `DJANGO_HSTS_SECONDS`,
+  `DJANGO_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_HSTS_PRELOAD`.
+- PostgreSQL: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`,
+  `POSTGRES_PORT`, `POSTGRES_SSLMODE`, `POSTGRES_SSLROOTCERT`.
+- Media: `DJANGO_MEDIA_STORAGE_BACKEND`, `DJANGO_MEDIA_URL`, `DJANGO_MEDIA_ROOT`.
+  Backend-specific credential names remain undecided pending adapter approval.
+- Existing SMTP: `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`,
+  `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `EMAIL_TIMEOUT`.
+  HTTPS-provider credential names are not invented; they require a reviewed backend.
+- Google: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`.
+- Existing standalone Gunicorn option: `GUNICORN_BIND`; unnecessary for deploy.py start.
+
+## 8. Owner decisions and safest next milestone
+
+Approve demo-only versus real-user operation, host/budget/payment exposure, domain,
+region/data jurisdiction, independent database and expiry/backup owner, media
+visibility/provider/retention, mail transport and controlled release executor.
+Do not provision resources merely because this document exists.
+
+Recommended next milestone: **37B, Render Free mail-transport and controlled-release
+design/implementation**, after owner selection. Resolve the confirmed SMTP and
+migration-executor gaps with isolated tests first; then separately approve database
+TLS validation and media adapter integration. Likely future files include settings,
+requirements, focused deployment/email tests, an explicitly dispatched release
+workflow and production documentation; exact scope depends on the approved choices.
+No current business workflow rewrite or new deployment framework is justified.
+
+Preserve future extensibility without implementation: chat images, attachments and
+recorded audio will need their own ownership/download policies, type/size validation,
+malware review and retention rules; today's profile-image validation cannot be
+reused blindly for arbitrary files. Video calling needs a separate signaling and
+STUN/TURN/capacity/privacy review; the sync WSGI server and object storage alone do
+not provide it. Keep those features outside this milestone.
+
+## 9. Predeployment and postdeployment checklist
+
+Before separately approving a deployment:
+
+- Reconfirm clean reviewed commit, actually executed Linux/Python 3.12 CI and full
+  isolated PostgreSQL tests; no secrets or real data in Git/artifacts.
+- Approve providers, privacy/billing, quotas/expiry alerts and independent recovery;
+  verify database certificate and hostname without lowering verify-full.
+- Resolve mail transport and controlled migration executor; separate runtime/release
+  permissions, review schema plan and verified backup before any migration.
+- Configure explicit production secret/hosts/public origin, CSRF, secure cookies,
+  reviewed HTTPS/IP proxy boundaries and deliberately chosen HSTS rollout.
+- Validate static collection/compression and actual Linux Gunicorn startup/signals,
+  memory and concurrency. Run deployment checks/preflight; resolve ERROR findings
+  and record evidence for every EXTERNAL finding.
+- Integrate approved media backend, privacy, credentials and recovery; no local-data
+  copy or automatic upload migration without separate authorization.
+
+After approved provisioning, use disposable staging users only:
+
+- Verify HTTPS redirects without loops, secure cookies, CSRF denials, host rejection,
+  static assets, health behavior, cold start and restart/redeploy recovery.
+- Verify mail submission AND receipt separately, signup/OTP/cooldown/recovery and
+  Google new/repeat login/collision rejection. Live mail needs separate permission.
+- Test two-client/spoofed-header throttles, admin restrictions and owner-only editing.
+- Exercise upload/read/missing/denied/write/URL failure, replace/clear preservation,
+  signed expiry if applicable, and durable objects after redeployment.
+- Exercise barter/chat, timezone scheduling, no early completion, both confirmations,
+  exactly-once settlement and matching wallets/ledger/notifications with synthetic data.
+- Export and restore database plus media into NEW isolated targets; compare integrity,
+  measure RPO/RTO, review sanitized logs and expiry/quota alerts, then obtain launch approval.
+
+## 10. Audit execution and conclusion
+
+Executed read-only Git inspection/live remote lookup, repository inspection, official
+documentation research and Django system check; verified final documentation-only
+scope with Git/whitespace checks. No packages installed, tests rerun, migration applied,
+database records changed, secrets displayed, protected files edited or external
+resources provisioned. No database/media restoration was attempted in this audit.
+
+**READY FOR OWNER REVIEW. Deployment remains blocked** by email transport, controlled
+release execution, approved independent database/TLS, persistent media/privacy/recovery,
+verified proxy attribution and actual Linux/provider smoke tests. Free hosting can be
+a conditional demonstration option; it is not currently an approved production setup.
