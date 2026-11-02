@@ -389,3 +389,43 @@ verify scoped read/write permissions, URL authorization/expiration, content type
 restart persistence and private error handling. Test isolated recovery of both
 files and database references. No SDK, cloud account, signing service, database
 migration or production-media integration is added or claimed by this milestone.
+
+## Milestone 36J: storage adapter and recovery contract
+
+Reuse the 36H/36I storage API and lifecycle safeguards. Profile display now validates
+stored keys before contacting a backend, including backends that do not enforce
+filesystem path safety themselves. Traversal, absolute/drive-qualified names,
+backslashes and null bytes yield the existing fallback, without rewriting records.
+Safe legacy relative keys remain supported; no UUID migration or file copying occurs.
+
+Adapter contract: implement Django Storage save/open/exists/url with relative keys;
+return the actual stored key from save; preserve byte integrity; provide correct
+missing-object behavior; and do not require path(). URL may be signed/private or
+approved public HTTPS delivery: the application does not assume public accessibility.
+No server-side image-download endpoint is introduced; stored-object reads are an
+adapter/recovery responsibility, not a new authentication bypass.
+
+Future adapters should translate only expected provider I/O/availability failures
+into accounts.media.MediaStorageError (an OSError subtype), with a neutral message
+and suppressed provider exception chaining. Existing helper/view OSError handling
+then supplies fallback or a sanitized field error. Do not broadly swallow programming,
+database or authorization-policy errors. No SDK exception mapping is implemented
+until a provider/adapter is selected. Tests use an in-memory, pathless adapter with
+controlled metadata, URL, write, partial-write and read failures.
+
+Database atomicity preserves the previous profile/name/reference on a failed save,
+but cannot roll back remote bytes. A partial write can leave an orphan; tests assert
+that it is not silently deleted and that original/unrelated objects remain intact.
+Never automatically retry a partially failed write, rename old keys, copy files or
+delete historical objects. Retention/reconciliation needs separate owner approval.
+
+Recovery acceptance remains external: approve private versus public photo access,
+provider/region and storage adapter, least-privilege runtime/backup credentials,
+versioning and retention, RPO/RTO and deletion policy. Capture consistent database
+references plus media objects/checksums in encrypted, independently retained backups.
+Restore into new isolated destinations, verify every restored reference/object and
+representative bytes, permissions and URL authorization, then separately approve
+any connection switch. Database-only recovery cannot recover missing media, and
+object-only recovery cannot reconstruct profile references. Test restart/redeploy
+durability, outages, quotas and restores on the actual provider before launch.
+No durable/private cloud delivery, backup job or live recovery has been implemented.
