@@ -589,3 +589,113 @@ test database was removed by the runner. Local QA used the existing Windows/Pyth
 3.11.9 environment, not Linux/Python 3.12. No dependency or runtime settings changed.
 Actual Linux startup, external TLS, storage privacy/persistence, mail delivery and
 provider-specific proxy behavior remain unverified.
+
+## Milestone 37F: staging launch checklist (not executed)
+
+**Launch status: BLOCKED.** This checklist does not provision services or authorize
+deployment. Existing tests enforce production intent, explicit secrets, external
+PostgreSQL targets, verify-full TLS, blocked standard SMTP ports, static readiness
+and migration-free build/start. The new CLI and startup tests exercise these checks
+together with real offline preflight diagnostics; workers and transports are mocked.
+
+1. **Approve resources and release access.** Owner must approve a demo-only Render
+   Free service, separate Neon database, media privacy/retention policy, Brevo sender,
+   region, quotas, domain, recovery owner and an independently controlled release
+   executor. Free shell/one-off/pre-deploy limitations mean migration/admin execution
+   access is still BLOCKED; no executor is implemented. Never expose the local server
+   or reuse development credentials/data. Keep auto-deploy off until gates are met.
+2. **Render configuration.** Review the existing render.yaml: one Free Python web
+   service, Python 3.12.16, build `python deploy.py build`, start
+   `python deploy.py render-start`. Gunicorn binds `0.0.0.0` on provider `PORT`;
+   WhiteNoise serves collected static files only. Build/start never provision or
+   migrate a database. Verify actual Linux startup, worker memory, HTTPS redirects,
+   secure cookies, static responses and cold-start behavior before opening access.
+3. **Neon configuration: external verification BLOCKED.** Independently approve
+   provisioning, then configure component inputs below. Retain verify-full and an
+   approved CA trust source. Verify certificate/hostname from the actual runtime,
+   least-privilege access, connection limits, direct versus pooled behavior, quotas
+   and independent restore-tested backups. Do not use DATABASE_URL or local targets.
+4. **Cloudinary integration: NOT IMPLEMENTED.** No provider SDK or Django Storage
+   adapter is installed. Approve original/derived image visibility, URL expiry,
+   plan capabilities, retention and recovery first. A future reviewed adapter must
+   preserve the current ImageField/form validation, UUID keys, safe URL fallback,
+   owner permissions and non-destructive replacement/clear behavior. A dotted backend
+   placeholder, unknown backend or in-memory storage is not proof of durability.
+   Offline preflight explicitly blocks FileSystemStorage but does not import/test
+   arbitrary adapters; its EXTERNAL media finding is a mandatory manual launch gate,
+   not a durability approval. Reject unsupported/local-only storage during that review.
+5. **Brevo configuration: live delivery BLOCKED.** Explicitly select
+   `core.brevo.EmailBackend`, configure a private key and authorized sender, verify
+   domain authentication and quotas, and separately approve one synthetic delivery
+   test. Standard SMTP ports are blocked at Render startup; locmem/unsupported email
+   backends fail preflight. Do not treat an alternative SMTP port as a verified free
+   email solution. Existing Brevo transport is HTTPS-only; no fallback is introduced.
+
+### Environment inventory (names from code, never secret values)
+
+| Group | Inputs |
+| --- | --- |
+| Runtime | PYTHON_VERSION, PORT, DJANGO_DEBUG |
+| Required application identity | DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS, DJANGO_PUBLIC_URL, DJANGO_CSRF_TRUSTED_ORIGINS |
+| Database components | POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_SSLMODE, POSTGRES_SSLROOTCERT |
+| Media | DJANGO_MEDIA_STORAGE_BACKEND, DJANGO_MEDIA_URL; DJANGO_MEDIA_ROOT is a local path option, not durable storage |
+| HTTPS email | EMAIL_BACKEND, BREVO_API_KEY, DEFAULT_FROM_EMAIL, EMAIL_TIMEOUT |
+| OAuth | GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET |
+| Reviewed proxy/HSTS options | DJANGO_TRUST_PROXY_SSL_HEADER, DJANGO_TRUST_PROXY_CLIENT_IP, DJANGO_TRUSTED_PROXY_CIDRS, DJANGO_HSTS_SECONDS, DJANGO_HSTS_INCLUDE_SUBDOMAINS, DJANGO_HSTS_PRELOAD |
+
+No Cloudinary credential names are consumed yet. Do not paste guessed provider
+settings into Render and call the integration complete. Keep secrets in approved
+private configuration. Proxy trust remains off by default; approve it only after
+evidence of scheme-header sanitization, exclusive proxy boundaries and client-IP
+chain behavior. Review HSTS subdomain/preload warnings without blindly enabling them.
+
+### Controlled release and initial administrator (future approval required)
+
+These commands are a procedure, **not executed in this milestone**. Use a separately
+approved release environment targeting ONLY the identified staging database. Confirm
+its identity privately without printing a connection string. Freeze concurrent release
+operations; take a fresh custom-format dump with checksum/archive listing and restore
+it into a new disposable database. Verify schema, counts, constraints and wallet/ledger
+integrity. Review `python manage.py migrate --plan`, obtain approval for its exact
+operations, then run `python manage.py migrate --noinput` once, outside build/workers.
+Follow with `python manage.py migrate --check`, `python manage.py check --deploy`
+and `python manage.py production_preflight`. Resolve ERROR findings and record evidence
+for every EXTERNAL finding; exit zero is not launch approval.
+
+After schema verification, separately authorize `python manage.py createsuperuser`
+interactively in that same approved staging environment. Enter a new staging identity
+and password privately; never put the password in command arguments, logs or source.
+Check the administrator inventory first to avoid duplicate creation. Existing user
+signals create the profile and legitimate welcome wallet/ledger entry; do not copy
+the local superuser, edit balances or mark email verified manually. Use existing
+verification behavior where applicable. Verify /admin/login/ access and throttling
+with disposable accounts, then sign out; do not weaken social-account admin controls.
+
+### Authorized live smoke tests and recovery
+
+- Check public HTTPS pages, static CSS/JS, mobile layout, secure cookies, CSRF and
+  sanitized errors. Verify actual proxy/client-IP attribution and forged-header
+  rejection on both member and admin login.
+- With approved disposable staging accounts, check manual signup/OTP, password
+  recovery, new and repeat Google login using the exact HTTPS callback, and collision
+  protection. Confirm authorized email submission and actual receipt separately.
+- After an adapter is approved, upload/replace/clear a synthetic photo; verify owner
+  permissions, fallback/outage handling, approved private/public delivery and durable
+  retrieval after restart/redeploy. Preserve historical objects.
+- Exercise skill/barter/chat/session permissions and notification delivery; verify
+  early-completion prevention, both confirmations and exactly-once credit settlement
+  using genuinely eligible disposable sessions. Never alter clocks or real sessions.
+- Before opening access, assign backup frequency, encrypted off-provider retention,
+  expiry/quota alerts and RPO/RTO. Back up media bytes plus reference manifests as
+  well as PostgreSQL. Restore into NEW destinations and validate before an approved
+  connection switch. Never restore over local/live data or assume code rollback
+  reverses schema/data changes. No recovery service is implemented by this checklist.
+
+37F verification: 3 new launch-gate tests and 106 existing focused tests passed;
+the full isolated PostgreSQL suite passed 849 tests with zero failures/skips.
+Django, migration drift/pending, dependency and whitespace checks passed. Existing
+HSTS subdomain/preload warnings remain. All 26 development-table and protected-file
+fingerprints matched before/after; the uniquely named test database was removed.
+QA used the existing Windows/Python 3.11.9 environment; actual Linux startup and
+external services were not exercised. No runtime settings, dependencies or schema
+changed, and no deployment, live email or cloud provisioning occurred.
