@@ -18,4 +18,5 @@ urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
     path("profile/", profile_views.profile_detail, name="profile"),
     path("profile/edit/", profile_views.profile_edit, name="profile_edit"),
+    path("profile/photo/<path:name>", profile_views.profile_photo, name="profile_photo"),
 ]

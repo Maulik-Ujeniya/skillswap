@@ -157,6 +157,12 @@ STORAGES = {
 MEDIA_URL = os.environ.get("DJANGO_MEDIA_URL", "/media/")
 MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
 _media_backend = os.environ.get("DJANGO_MEDIA_STORAGE_BACKEND", "").strip()
+CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME", "").strip()
+CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY", "").strip()
+CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET", "")
+if _media_backend == "accounts.cloudinary_storage.AuthenticatedProfileStorage":
+    from accounts.cloudinary_storage import validate_configuration as validate_cloudinary
+    validate_cloudinary(CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET)
 if _media_backend:
     if not all(part.isidentifier() for part in _media_backend.split(".")) or "." not in _media_backend:
         raise ImproperlyConfigured("DJANGO_MEDIA_STORAGE_BACKEND must be a dotted storage class path.")

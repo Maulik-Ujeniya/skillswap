@@ -89,6 +89,12 @@ class Command(BaseCommand):
             report("WARNING", "hsts", "Review HSTS rollout and domain coverage; do not enable subdomains/preload automatically.")
 
         stores = settings.STORAGES
+        if stores.get("default", {}).get("BACKEND") == "accounts.cloudinary_storage.AuthenticatedProfileStorage":
+            from accounts.cloudinary_storage import validate_configuration
+            try:
+                validate_configuration(settings.CLOUDINARY_CLOUD_NAME, settings.CLOUDINARY_API_KEY, settings.CLOUDINARY_API_SECRET)
+            except ImproperlyConfigured:
+                report("ERROR", "media-credentials", "Configure private Cloudinary credentials for authenticated profile storage.")
         require(stores.get("default", {}).get("BACKEND") != "django.core.files.storage.FileSystemStorage",
                 "media", "Local upload persistence is unestablished; configure reviewed persistent storage before launch.")
         try:
