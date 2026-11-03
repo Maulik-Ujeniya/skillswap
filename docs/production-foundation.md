@@ -428,6 +428,95 @@ Recovery acceptance remains external: approve private versus public photo access
 provider/region and storage adapter, least-privilege runtime/backup credentials,
 versioning and retention, RPO/RTO and deletion policy. Capture consistent database
 references plus media objects/checksums in encrypted, independently retained backups.
+
+## Private Cloudinary profile storage (owner-approved privacy policy)
+
+Profile photos remain private account data. `/profile/` and `/profile/edit/` display
+only the signed-in member's own photo. The public `/profiles/<id>/` reviews profile
+continues to show initials, never the uploaded image. Existing Django admin oversight
+is preserved: active staff with UserProfile view **or change** permission (including
+superusers) can view the corresponding photo. Staff status alone, or a model
+permission on a nonstaff account, does not grant access to another member's image.
+Management pages still show only the upload status. No public-photo feature or
+consent model is introduced.
+
+Optional backend: `accounts.cloudinary_storage.AuthenticatedProfileStorage`, selected
+through the existing DJANGO_MEDIA_STORAGE_BACKEND input. Credentials are read only
+from CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET; supply them
+privately in the runtime environment. CLOUDINARY_URL is not used. Missing/malformed
+credentials fail settings validation when selected and offline preflight reports a
+media-credentials error. The default local filesystem backend is unchanged. No SDK,
+dependency, model change, migration or copying of current files is required.
+
+The adapter uses fixed verified HTTPS API endpoints, bounded reads, ten-second I/O
+timeouts and no redirects or automatic retries. New validated PNG uploads use unique
+existing UUID keys, `type=authenticated`, `overwrite=false`, and server-side SHA-256
+request authentication. Both original and derived authenticated assets require
+authorization; default public `upload` and the weaker `private` delivery type are
+not used. References: [authenticated assets](https://cloudinary.com/documentation/control_access_to_media),
+[Upload API](https://cloudinary.com/documentation/image_upload_api_reference),
+[request signatures](https://cloudinary.com/documentation/authentication_signatures).
+
+Storage.url returns `/profile/photo/profile_pictures/<key>`, never a Cloudinary CDN
+or signed download URL. Every GET requires an active authenticated session and checks
+the current database reference against ownership or the existing admin permission.
+Unauthorized/nonexistent/replaced/cleared keys return 404; anonymous callers are
+redirected to login. The route is unavailable for the local filesystem backend.
+Only after authorization does the server fetch the authenticated original using a
+60-second signed API download URL. That URL and its signature remain server-side;
+there is no browser redirect, token API or public CDN fallback. Successful image
+responses are private/no-store, vary by Cookie, and use same-origin resource policy.
+Storage errors produce a neutral 503; missing objects return 404. Page metadata/URL
+failures retain the existing initials fallback and never rewrite database references.
+
+Continue supplying DJANGO_MEDIA_URL as the actual separate HTTPS provider media
+origin, e.g. the selected cloud's authenticated delivery base. It is a configuration
+inventory input for the existing deployment checks, **not** the browser delivery URL
+for this adapter. Keep the production filesystem unexposed. DEBUG-only local media
+serving remains unchanged: known development file URLs can still be retrieved without
+login. This legacy development behavior does not establish production photo privacy.
+Do not use DEBUG=True or serve MEDIA_ROOT publicly in staging/production.
+
+Replacement and clearing remove only the current database reference. No destroy,
+delete, rename, remote overwrite or file migration occurs. Previous/partial uploads
+can remain orphaned, but their old Django photo routes stop authorizing access. A
+failed remote upload leaves existing profile/name/reference updates rolled back;
+remote bytes cannot participate in the database transaction. Retention, erasure and
+orphan reconciliation need separate approval. Existing local files remain local;
+switching the backend cannot make uncopied historical files appear in Cloudinary.
+Do not switch a populated environment without a separately reviewed file/reference
+transition and recovery plan. This implementation does not alter real settings.
+
+Before activation, separately approve/create the product environment, provision scoped
+API credentials, confirm authenticated upload and API-download availability on the
+intended plan, disable unsigned/public upload presets for this application, and test
+that unsigned original/derived URLs are rejected. Do not generate public variants.
+Review provider-console administrator access, region, retention, independent media
+backup/restore, rate limits and costs. Admin resource lookups occur during page
+rendering; private image reads consume provider bandwidth and a Django worker. Measure
+these limits on Render Free before launch. No live provider operation or privacy
+configuration is claimed verified by mocked tests. Existing database TLS, mail,
+proxy/HTTPS, static and owner launch gates still apply.
+
+Local manual QA after separately configuring a disposable provider environment:
+open `/profile/edit/`, upload a synthetic image, and confirm `/profile/` and the
+current-image link serve bytes through the Django route without provider URLs in
+HTML or Location headers. Copy that route to another account and an anonymous
+browser: expect 404 and login redirect respectively. Test staff with/without the
+existing profile permission. Replace, then clear; previous routes must return 404,
+while provider objects remain untouched. Check public reviews retain initials.
+Simulate provider denial/outage and confirm neutral errors/fallback and unchanged
+profile state. With the adapter unset, repeat existing local image QA normally.
+Do not use real user images or production credentials for these checks.
+
+Verification: 19 mocked adapter/access tests and 154 existing profile/media/admin/
+deployment regressions passed. Full isolated PostgreSQL suite: 868 passed, zero
+failures/skips. Django, migration drift/pending, dependency and whitespace checks
+passed; existing HSTS subdomain/preload warnings remain. All 26 development-table
+and protected .env/.venv/media/static/backup fingerprints matched before/after QA.
+The disposable test database was removed by the runner. No dependency installation,
+live provider upload/download, browser delivery, Linux/Render launch or production
+privacy setting was tested. Local QA used the existing Windows/Python 3.11.9 runtime.
 Restore into new isolated destinations, verify every restored reference/object and
 representative bytes, permissions and URL authorization, then separately approve
 any connection switch. Database-only recovery cannot recover missing media, and
