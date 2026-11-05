@@ -241,6 +241,8 @@ if not DEBUG and "DJANGO_MEDIA_URL" in os.environ and urlsplit(MEDIA_URL).hostna
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_SSL_REDIRECT = not DEBUG
+# Render probes the process over HTTP. Only this static liveness response is exempt.
+SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_HSTS_SECONDS = integer("DJANGO_HSTS_SECONDS", 0 if DEBUG else 31536000, 0, 31536000)
@@ -249,6 +251,14 @@ SECURE_HSTS_PRELOAD = boolean("DJANGO_HSTS_PRELOAD")
 # Enable only after a reviewed proxy strips forged headers and direct backend
 # access is restricted. This flag does not trust forwarded client IP addresses.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if boolean("DJANGO_TRUST_PROXY_SSL_HEADER") else None
+
+# Explicit operator assertion that the Render Free edge is the only public ingress.
+RENDER_FREE_EDGE_HTTPS = boolean("DJANGO_RENDER_FREE_EDGE_HTTPS")
+if RENDER_FREE_EDGE_HTTPS:
+    if DEBUG or os.environ.get("RENDER") != "true" or os.environ.get("RENDER_SERVICE_TYPE") != "web":
+        raise ImproperlyConfigured("Render Free edge HTTPS requires a production Render web service.")
+    if SECURE_PROXY_SSL_HEADER is not None:
+        raise ImproperlyConfigured("Render Free edge HTTPS and forwarded HTTPS header trust are mutually exclusive.")
 
 # Independent of HTTPS scheme trust; enable only after verifying the proxy chain.
 from accounts.client_ip import proxy_networks

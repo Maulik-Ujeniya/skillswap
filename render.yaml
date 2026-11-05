@@ -9,10 +9,12 @@
       "autoDeployTrigger": "off",
       "buildCommand": "python deploy.py build",
       "startCommand": "python deploy.py render-start",
+      "healthCheckPath": "/healthz",
       "envVars": [
         {"key": "PYTHON_VERSION", "value": "3.12.16"},
         {"key": "DJANGO_DEBUG", "value": "false"},
         {"key": "POSTGRES_SSLMODE", "value": "verify-full"},
+        {"key": "DJANGO_RENDER_FREE_EDGE_HTTPS", "value": "true"},
         {"key": "DJANGO_TRUST_PROXY_SSL_HEADER", "value": "false"},
         {"key": "DJANGO_TRUST_PROXY_CLIENT_IP", "value": "false"},
         {"key": "DJANGO_SECRET_KEY", "sync": false},

@@ -429,6 +429,39 @@ provider/region and storage adapter, least-privilege runtime/backup credentials,
 versioning and retention, RPO/RTO and deletion policy. Capture consistent database
 references plus media objects/checksums in encrypted, independently retained backups.
 
+## Render liveness and HTTPS proxy boundary
+
+Render's health-check path is `/healthz` (no trailing slash). Anonymous GET returns
+only plain `ok` and HTTP 200, without templates, database queries or provider calls.
+It also avoids resolving an incoming login-session cookie. This is process liveness,
+not proof of database connectivity, migrations, email delivery or storage readiness.
+Other methods are rejected; CSRF protection remains enabled.
+
+Only the exact health path is exempt from Django's HTTPS redirect so an internal
+HTTP health probe receives a direct 200. Normal pages retain HTTPS redirects,
+secure cookies, existing login/verification permissions and proxy trust defaults.
+
+For the public **Render Free** web service, set `DJANGO_RENDER_FREE_EDGE_HTTPS=true`
+in the Render dashboard if configuring the service manually. The Free Blueprint
+already sets it. Render redirects public HTTP to HTTPS before forwarding requests
+to the application. The backend port is not publicly reachable and Free web
+services cannot receive private-network traffic. The WSGI entry point uses these
+properties to mark regular requests HTTPS for Django. `/healthz` retains its
+incoming scheme for internal probes. Django still enforces HTTPS CSRF checks and
+sets secure cookies and HSTS for browser traffic.
+
+Keep `DJANGO_TRUST_PROXY_SSL_HEADER=false`. This mode uses the deployment boundary
+to determine the scheme without inspecting `X-Forwarded-Proto`. The application
+validates Render's web-service markers. The operator must verify the Free plan and
+sole public edge ingress because those markers do not identify the compute plan.
+Reassess the setting before a plan change or adding a path that bypasses the edge.
+Forwarded client IP remains a separate setting with its own trust requirements.
+
+References: [Render health checks](https://render.com/docs/health-checks),
+[Render public web ingress](https://render.com/docs/web-services#connecting-from-the-public-internet),
+[Render private-network access](https://render.com/docs/private-network),
+[Django proxy SSL header requirements](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header).
+
 ## Private Cloudinary profile storage (owner-approved privacy policy)
 
 Profile photos remain private account data. `/profile/` and `/profile/edit/` display
