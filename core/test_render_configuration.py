@@ -1,10 +1,13 @@
 """Offline Render configuration tests; synthetic environment, no cloud or DB writes."""
 import json
 import os
+import runpy
 import subprocess
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, override_settings
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+from django.test import RequestFactory, SimpleTestCase, override_settings
 
 import deploy
 from . import test_deployment, test_production_preflight
@@ -27,11 +30,13 @@ class RenderConfigurationTests(SimpleTestCase):
         self.assertEqual(service["branch"], "main")
         self.assertEqual(service["buildCommand"], "python deploy.py build")
         self.assertEqual(service["startCommand"], "python deploy.py render-start")
+        self.assertEqual(service["healthCheckPath"], "/healthz")
         self.assertFalse({"disk", "preDeployCommand", "initialDeployHook", "repo", "databases"} & service.keys())
         env = {item["key"]: item for item in service["envVars"]}
         self.assertEqual(env["PYTHON_VERSION"]["value"], "3.12.16")
         self.assertEqual(env["DJANGO_DEBUG"]["value"], "false")
         self.assertEqual(env["POSTGRES_SSLMODE"]["value"], "verify-full")
+        self.assertEqual(env["DJANGO_RENDER_FREE_EDGE_HTTPS"]["value"], "true")
         for name in deploy.RENDER_REQUIRED_ENV:
             if name not in {"DJANGO_DEBUG", "POSTGRES_SSLMODE"}:
                 self.assertEqual(env[name], {"key": name, "sync": False})
@@ -109,3 +114,72 @@ class RenderConfigurationTests(SimpleTestCase):
         self.assertEqual(values["STORAGES"]["default"]["BACKEND"], "django.core.files.storage.FileSystemStorage")
         self.assertEqual(values["MEDIA_ROOT"], deploy.ROOT / "media")
         self.assertNotIn("whitenoise.middleware.WhiteNoiseMiddleware", values["MIDDLEWARE"])
+
+
+class RenderEdgeHTTPSTests(SimpleTestCase):
+    def test_edge_mode_requires_explicit_render_production_opt_in(self):
+        load = test_deployment.ProductionSettingsTests().load
+        render_web = {"RENDER": "true", "RENDER_SERVICE_TYPE": "web"}
+        self.assertFalse(load(**render_web)["RENDER_FREE_EDGE_HTTPS"])
+
+        enabled = {**render_web, "DJANGO_RENDER_FREE_EDGE_HTTPS": "true"}
+        values = load(**enabled)
+        self.assertTrue(values["RENDER_FREE_EDGE_HTTPS"])
+        self.assertIsNone(values["SECURE_PROXY_SSL_HEADER"])
+        for name in ("SECURE_SSL_REDIRECT", "SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE"):
+            self.assertTrue(values[name])
+
+        for extra in ({"RENDER": None}, {"RENDER_SERVICE_TYPE": "pserv"}, {"DJANGO_DEBUG": "true"},
+                      {"DJANGO_TRUST_PROXY_SSL_HEADER": "true"}):
+            with self.subTest(extra=extra), self.assertRaises(ImproperlyConfigured):
+                load(**{**enabled, **extra})
+
+    def test_preflight_reports_free_edge_boundary_for_operator_verification(self):
+        fixture = test_production_preflight.ProductionPreflightTests()
+        with fixture.production(RENDER_FREE_EDGE_HTTPS=True):
+            self.assertIn("EXTERNAL [render-edge]", fixture.run_scan())
+
+    @override_settings(ALLOWED_HOSTS=["testserver"], SECURE_SSL_REDIRECT=True, SECURE_PROXY_SSL_HEADER=None,
+                       SECURE_REDIRECT_EXEMPT=[r"^healthz$"], SESSION_COOKIE_SECURE=True, CSRF_COOKIE_SECURE=True,
+                       SECURE_HSTS_SECONDS=300, CSRF_TRUSTED_ORIGINS=[])
+    def test_wsgi_uses_edge_scheme_without_trusting_headers_and_keeps_https_csrf_checks(self):
+        factory = RequestFactory(HTTP_HOST="testserver")
+
+        def load_wsgi(edge_enabled):
+            with override_settings(RENDER_FREE_EDGE_HTTPS=edge_enabled):
+                return runpy.run_path(str(deploy.ROOT / "config" / "wsgi.py"))["application"]
+
+        def request(application, req):
+            response = application(req.environ, lambda status, headers: None)
+            self.addCleanup(response.close)
+            return response
+
+        direct = load_wsgi(False)
+        self.assertEqual(request(direct, factory.get("/login/", HTTP_X_FORWARDED_PROTO="https")).status_code, 301)
+
+        edge = load_wsgi(True)
+        health = request(edge, factory.get("/healthz"))
+        self.assertEqual((health.status_code, health.content), (200, b"ok\n"))
+        self.assertNotIn("Strict-Transport-Security", health)
+
+        for headers in ({}, {"HTTP_X_FORWARDED_PROTO": "http,https", "HTTP_FORWARDED": "proto=http"}):
+            with self.subTest(headers=headers):
+                login = request(edge, factory.get("/login/", **headers))
+                self.assertEqual(login.status_code, 200)
+                self.assertEqual(login["Strict-Transport-Security"], "max-age=300")
+                self.assertTrue(login.cookies[settings.CSRF_COOKIE_NAME]["secure"])
+
+        token = login.cookies[settings.CSRF_COOKIE_NAME].value
+        # A valid CSRF request reaches the existing database-backed login throttle.
+        with patch("accounts.email_services.request_allowed", return_value=True) as throttle:
+            for headers, expected in (({}, 403), ({"HTTP_REFERER": "http://testserver/login/"}, 403),
+                                      ({"HTTP_ORIGIN": "https://other.example.invalid"}, 403),
+                                      ({"HTTP_ORIGIN": "https://testserver"}, 200),
+                                      ({"HTTP_REFERER": "https://testserver/login/"}, 200)):
+                with self.subTest(headers=headers):
+                    response = request(edge, factory.post(
+                        "/login/", {"csrfmiddlewaretoken": token},
+                        HTTP_COOKIE=f"{settings.CSRF_COOKIE_NAME}={token}", **headers,
+                    ))
+                    self.assertEqual(response.status_code, expected)
+        self.assertEqual(throttle.call_count, 2)
