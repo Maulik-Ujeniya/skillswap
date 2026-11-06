@@ -6,13 +6,13 @@ import subprocess
 import sys
 
 from config.database import validate_external_hosts
+from config.render import RENDER_ORIGIN_ENV, render_origin_defaults
 
 ROOT = Path(__file__).resolve().parent
 
 # Explicit provider configuration: never inherit a copied development .env.
 RENDER_REQUIRED_ENV = (
-    "DJANGO_SECRET_KEY", "DJANGO_ALLOWED_HOSTS", "DJANGO_CSRF_TRUSTED_ORIGINS",
-    "DJANGO_PUBLIC_URL", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD",
+    "DJANGO_SECRET_KEY", *RENDER_ORIGIN_ENV, "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD",
     "POSTGRES_HOST", "DJANGO_MEDIA_STORAGE_BACKEND", "DJANGO_MEDIA_URL",
     "EMAIL_BACKEND",
     "DEFAULT_FROM_EMAIL", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
@@ -23,8 +23,12 @@ def render_environment_check():
     """Offline boundaries only; no credentials or host values in diagnostics."""
     if os.environ.get("DJANGO_DEBUG", "").strip().lower() != "false":
         raise RuntimeError("Render requires explicit production DEBUG configuration.")
+    try:
+        origin_defaults = render_origin_defaults(os.environ)
+    except ValueError as error:
+        raise RuntimeError(str(error)) from None
     for name in RENDER_REQUIRED_ENV:
-        value = os.environ.get(name, "").strip()
+        value = origin_defaults.get(name, os.environ.get(name, "")).strip()
         if not value or value.startswith("<"):
             raise RuntimeError(f"Render requires explicit {name} configuration.")
     mail_inputs = ("BREVO_API_KEY",) if os.environ["EMAIL_BACKEND"] == "core.brevo.EmailBackend" else (

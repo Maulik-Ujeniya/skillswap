@@ -431,6 +431,15 @@ references plus media objects/checksums in encrypted, independently retained bac
 
 ## Render liveness and HTTPS proxy boundary
 
+On first creation of a production Render web service, leave `DJANGO_PUBLIC_URL`,
+`DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` unset to derive them from
+Render's matching `RENDER_EXTERNAL_URL` and `RENDER_EXTERNAL_HOSTNAME`. The
+fallback validates the HTTPS origin and exact `onrender.com` hostname during
+both build and startup. Explicit values take precedence. For a custom domain,
+set all three variables to the matching public origin and hostname. Once Render
+shows the assigned URL, register that HTTPS origin plus `/auth/google/callback/`
+with the Google OAuth client.
+
 Render's health-check path is `/healthz` (no trailing slash). Anonymous GET returns
 only plain `ok` and HTTP 200, without templates, database queries or provider calls.
 It also avoids resolving an incoming login-session cookie. This is process liveness,
