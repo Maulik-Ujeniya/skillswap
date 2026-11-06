@@ -37,8 +37,9 @@ class RenderConfigurationTests(SimpleTestCase):
         self.assertEqual(env["DJANGO_DEBUG"]["value"], "false")
         self.assertEqual(env["POSTGRES_SSLMODE"]["value"], "verify-full")
         self.assertEqual(env["DJANGO_RENDER_FREE_EDGE_HTTPS"]["value"], "true")
+        self.assertTrue(set(deploy.RENDER_ORIGIN_ENV).isdisjoint(env))
         for name in deploy.RENDER_REQUIRED_ENV:
-            if name not in {"DJANGO_DEBUG", "POSTGRES_SSLMODE"}:
+            if name not in deploy.RENDER_ORIGIN_ENV:
                 self.assertEqual(env[name], {"key": name, "sync": False})
         for name in ("DJANGO_TRUST_PROXY_SSL_HEADER", "DJANGO_TRUST_PROXY_CLIENT_IP"):
             self.assertEqual(env[name]["value"], "false")
@@ -114,6 +115,130 @@ class RenderConfigurationTests(SimpleTestCase):
         self.assertEqual(values["STORAGES"]["default"]["BACKEND"], "django.core.files.storage.FileSystemStorage")
         self.assertEqual(values["MEDIA_ROOT"], deploy.ROOT / "media")
         self.assertNotIn("whitenoise.middleware.WhiteNoiseMiddleware", values["MIDDLEWARE"])
+
+    def render_origin_environment(self):
+        return {
+            "RENDER": "true", "RENDER_SERVICE_TYPE": "web", "DJANGO_DEBUG": "false",
+            "RENDER_EXTERNAL_URL": "https://fixture-service.onrender.com/",
+            "RENDER_EXTERNAL_HOSTNAME": "fixture-service.onrender.com",
+        }
+
+    def load_without_origins(self, **overrides):
+        return test_deployment.ProductionSettingsTests().load(**{
+            **dict.fromkeys(deploy.RENDER_ORIGIN_ENV), **self.render_origin_environment(), **overrides,
+        })
+
+    def load_parent_and_worker_settings(self, environment, dotenv_values):
+        def load_dotenv(_path, *, override):
+            self.assertFalse(override)
+            for name, value in dotenv_values.items():
+                os.environ.setdefault(name, value)
+
+        fixture = {
+            "DJANGO_SECRET_KEY": "offline-fixture-key-abcdefghijklmnopqrstuvwxyz-0123456789",
+            "POSTGRES_DB": "fixture_never_connect", "POSTGRES_HOST": "db.example.invalid",
+            "POSTGRES_USER": "fixture", "POSTGRES_PASSWORD": "fixture-only",
+            **environment,
+        }
+        with patch.dict(os.environ, fixture, clear=True), patch("dotenv.load_dotenv", side_effect=load_dotenv):
+            path = str(deploy.ROOT / "config" / "settings.py")
+            parent = runpy.run_path(path)
+            # Gunicorn loads settings afresh using the environment inherited from deploy.py.
+            worker = runpy.run_path(path)
+        names = ("PUBLIC_BASE_URL", "ALLOWED_HOSTS", "CSRF_TRUSTED_ORIGINS")
+        return tuple(parent[name] for name in names), tuple(worker[name] for name in names)
+
+    def test_render_parent_and_worker_agree_despite_conflicting_dotenv(self):
+        host = "fixture-service.onrender.com"
+        origin = f"https://{host}"
+        dotenv_values = {"DJANGO_PUBLIC_URL": "https://copied.example.org", "DJANGO_ALLOWED_HOSTS": "copied.example.org",
+                         "DJANGO_CSRF_TRUSTED_ORIGINS": "https://copied.example.org"}
+        for overrides, expected in (
+            ({}, (origin, [host], [origin])),
+            ({"DJANGO_ALLOWED_HOSTS": f"{host},extra.example.org",
+              "DJANGO_CSRF_TRUSTED_ORIGINS": "https://extra.example.org"},
+             (origin, [host, "extra.example.org"], ["https://extra.example.org"])),
+        ):
+            with self.subTest(overrides=overrides):
+                parent, worker = self.load_parent_and_worker_settings(
+                    {**self.render_origin_environment(), **overrides}, dotenv_values,
+                )
+                self.assertEqual(parent, expected)
+                self.assertEqual(worker, expected)
+
+    def test_local_dotenv_still_fills_unset_origins_without_overwriting_environment(self):
+        environment = {**self.render_origin_environment(), "DJANGO_DEBUG": "true", "DJANGO_ALLOWED_HOSTS": "localhost"}
+        dotenv_values = {"DJANGO_PUBLIC_URL": "http://127.0.0.1:9000", "DJANGO_ALLOWED_HOSTS": "127.0.0.1",
+                         "DJANGO_CSRF_TRUSTED_ORIGINS": "http://127.0.0.1:9000"}
+        parent, worker = self.load_parent_and_worker_settings(environment, dotenv_values)
+        expected = ("http://127.0.0.1:9000", ["localhost"], ["http://127.0.0.1:9000"])
+        self.assertEqual(parent, expected)
+        self.assertEqual(worker, expected)
+
+    def test_render_metadata_supplies_origins_for_settings_startup_and_preflight(self):
+        values = self.load_without_origins()
+        self.assertEqual(values["PUBLIC_BASE_URL"], "https://fixture-service.onrender.com")
+        self.assertEqual(values["ALLOWED_HOSTS"], ["fixture-service.onrender.com"])
+        self.assertEqual(values["CSRF_TRUSTED_ORIGINS"], ["https://fixture-service.onrender.com"])
+
+        env = {name: value for name, value in self.environment().items() if name not in deploy.RENDER_ORIGIN_ENV}
+        with patch.dict(os.environ, {**env, **self.render_origin_environment()}, clear=True):
+            deploy.render_environment_check()
+
+        fixture = test_production_preflight.ProductionPreflightTests()
+        with fixture.production(**{name: values[name] for name in ("PUBLIC_BASE_URL", "ALLOWED_HOSTS", "CSRF_TRUSTED_ORIGINS")}):
+            self.assertIn("0 blocking errors", fixture.run_scan())
+
+    def test_explicit_origins_override_render_defaults(self):
+        values = self.load_without_origins(DJANGO_PUBLIC_URL="https://custom.example.org",
+                                           DJANGO_ALLOWED_HOSTS="custom.example.org")
+        self.assertEqual(values["PUBLIC_BASE_URL"], "https://custom.example.org")
+        self.assertEqual(values["ALLOWED_HOSTS"], ["custom.example.org"])
+        self.assertEqual(values["CSRF_TRUSTED_ORIGINS"], ["https://fixture-service.onrender.com"])
+
+        values = self.load_without_origins(DJANGO_PUBLIC_URL="https://custom.example.org",
+                                           DJANGO_ALLOWED_HOSTS="custom.example.org",
+                                           DJANGO_CSRF_TRUSTED_ORIGINS="https://custom.example.org",
+                                           RENDER_EXTERNAL_URL=None, RENDER_EXTERNAL_HOSTNAME=None)
+        self.assertEqual(values["PUBLIC_BASE_URL"], "https://custom.example.org")
+        self.assertEqual(values["ALLOWED_HOSTS"], ["custom.example.org"])
+        self.assertEqual(values["CSRF_TRUSTED_ORIGINS"], ["https://custom.example.org"])
+
+        values = self.load_without_origins(DJANGO_PUBLIC_URL="https://custom.example.org")
+        fixture = test_production_preflight.ProductionPreflightTests()
+        with fixture.production(PUBLIC_BASE_URL=values["PUBLIC_BASE_URL"], ALLOWED_HOSTS=values["ALLOWED_HOSTS"]):
+            self.assertIn("ERROR [public-host]", fixture.run_scan(blocked=True))
+
+    def test_render_defaults_cannot_rescue_explicit_blank_or_placeholder(self):
+        for name in deploy.RENDER_ORIGIN_ENV:
+            for value in ("", " ", "<placeholder>"):
+                env = {**self.environment(), **self.render_origin_environment(), name: value}
+                env.pop(next(other for other in deploy.RENDER_ORIGIN_ENV if other != name))
+                with self.subTest(name=name, value=value), \
+                        patch.dict(os.environ, env, clear=True), \
+                        self.assertRaisesMessage(RuntimeError, name):
+                    deploy.render_environment_check()
+
+    def test_render_metadata_must_be_a_matching_bare_https_origin_and_hostname(self):
+        host = "fixture-service.onrender.com"
+        for url in (None, f"http://{host}", "https://other.onrender.com", f"https://{host}:443",
+                    f"https://user@{host}", f"https://{host}/path", f"https://{host}?x=1",
+                    f"https://{host}#", f"https://{host}//", f"\nhttps://{host}"):
+            with self.subTest(url=url), self.assertRaisesMessage(ImproperlyConfigured, "RENDER_EXTERNAL_URL"):
+                self.load_without_origins(RENDER_EXTERNAL_URL=url)
+        for hostname in (None, "*.onrender.com", "onrender.com", "-bad.onrender.com",
+                         f"https://{host}", f"{host}:443", f"{host}.example.org", f"{host},other.onrender.com"):
+            with self.subTest(hostname=hostname), self.assertRaisesMessage(ImproperlyConfigured, "RENDER_EXTERNAL_HOSTNAME"):
+                self.load_without_origins(RENDER_EXTERNAL_HOSTNAME=hostname)
+
+    def test_render_defaults_are_limited_to_production_web_services(self):
+        for overrides in ({"RENDER": None}, {"RENDER_SERVICE_TYPE": "worker"}):
+            with self.subTest(overrides=overrides), self.assertRaisesMessage(ImproperlyConfigured, "DJANGO_ALLOWED_HOSTS"):
+                self.load_without_origins(**overrides)
+        values = self.load_without_origins(DJANGO_DEBUG="true")
+        self.assertEqual(values["PUBLIC_BASE_URL"], "http://127.0.0.1:8001")
+        self.assertEqual(values["ALLOWED_HOSTS"], [])
+        self.assertEqual(values["CSRF_TRUSTED_ORIGINS"], [])
 
 
 class RenderEdgeHTTPSTests(SimpleTestCase):

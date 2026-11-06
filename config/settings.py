@@ -7,9 +7,17 @@ from django.core.exceptions import ImproperlyConfigured
 from django.http.request import split_domain_port
 from dotenv import load_dotenv
 
+from config.render import render_origin_defaults
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 _explicit_database_env = all(os.environ.get(name, "").strip() and not os.environ[name].strip().startswith("<")
     for name in ("POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_HOST"))
+try:
+    # Child processes must inherit the same Render defaults before dotenv can fill them.
+    for _name, _value in render_origin_defaults(os.environ).items():
+        os.environ.setdefault(_name, _value)
+except ValueError as error:
+    raise ImproperlyConfigured(str(error)) from None
 load_dotenv(BASE_DIR / ".env", override=False)
 
 
